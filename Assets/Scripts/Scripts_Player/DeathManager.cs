@@ -10,8 +10,8 @@ using UnityEngine.SceneManagement;
 //   사망 모션이 끝나면 → 가방 아이템 일부를 랜덤으로 잃고(DeathRules)
 //   → 현재 프로필에 자동 저장(손실이 반영된 상태)
 //   → 마지막으로 닿은 세이브 포인트(없으면 사무실)에서 부활 → 좌하단에 사라진 물품 알림.
-// 의뢰는 자동으로 포기되지 않습니다. 잃은 물품이 필요한 진행 중 의뢰가 있으면 알림에 "'의뢰 이름' 포기" 버튼이 뜨고,
-// 플레이어가 그걸 눌렀을 때만 그 의뢰를 포기합니다 (그 의뢰에서 받아 가방에 남은 물품도 함께 회수).
+// 잃은 물품 때문에 더 이상 완료할 수 없는 진행 중 의뢰는 자동으로 포기(실패)되고, 알림에 "'의뢰 이름' 실패"가 뜹니다
+// (그 의뢰에서 받아 가방에 남은 물품도 함께 회수).
 // 사망 창은 없고, 화면은 장면 이동을 가리는 짧은 암전만 씁니다.
 // DeathDirector 오브젝트(씬 간 유지)에 둡니다. Dungeon Express > Build Death Screen 으로 만들어집니다.
 public class DeathManager : MonoBehaviour
@@ -80,12 +80,14 @@ public class DeathManager : MonoBehaviour
         GamePause.Push(); // 암전과 씬 이동 동안 몬스터 등이 움직이지 않게
 
         var lost = new List<LostItem>();
+        var failedLines = new List<string>();
 
         try
         {
-            // 1) 아이템 손실 → 2) 손실이 반영된 상태로 자동 저장
+            // 1) 아이템 손실 → 완료할 수 없게 된 의뢰 자동 포기 → 2) 반영된 상태로 자동 저장
             var inventory = health.GetComponent<Inventory>();
             if (inventory != null) lost = inventory.RemoveRandomOnDeath();
+            foreach (var entry in lost) failedLines.Add(FailQuestsRequiring(entry.item));
             AutoSave();
 
             // 4) 부활할 곳 정하고(세이브 포인트 또는 사무실) 필요하면 그 씬으로 이동
@@ -118,10 +120,10 @@ public class DeathManager : MonoBehaviour
         }
 
         // 3) 게임이 다시 움직이는 상태에서 알림 표시
-        ShowNotices(lost);
+        ShowNotices(lost, failedLines);
     }
 
-    // ---------- 의뢰 포기 (알림의 버튼을 눌렀을 때) ----------
+    // ---------- 의뢰 실패 (물품을 잃었을 때 자동 포기) ----------
 
     // 이 물품이 필요한 진행 중 의뢰들
     static List<QuestData> ActiveQuestsRequiring(ItemData item)
@@ -139,17 +141,6 @@ public class DeathManager : MonoBehaviour
             }
         }
         return result;
-    }
-
-    // 알림의 "'의뢰 이름' 포기"를 눌렀을 때: 그 물품이 필요한 진행 중 의뢰를 포기함.
-    // 그 의뢰에서 받아서 가방에 남아 있는 물품도 함께 회수됨 (CancelQuest가 처리)
-    static void AbandonQuestsRequiring(ItemData item)
-    {
-        var quests = QuestManager.Instance;
-        if (quests == null) return;
-
-        var inventory = FindFirstObjectByType<Inventory>();
-        foreach (var quest in ActiveQuestsRequiring(item)) quests.CancelQuest(quest, inventory);
     }
 
     // ---------- 저장 ----------
@@ -216,32 +207,39 @@ public class DeathManager : MonoBehaviour
 
     // ---------- 알림 ----------
 
-    // 잃은 아이템마다 알림 하나. 그 물품이 필요한 진행 중 의뢰가 있으면 "'의뢰 이름' 포기" 버튼을 같이 보여줌
-    void ShowNotices(List<LostItem> lost)
+    // 잃은 아이템마다 알림 하나. 그 물품이 없어져 더 이상 완료할 수 없는 의뢰는 자동으로 포기하고
+    // 알림에 "'의뢰 이름' 실패"를 같이 보여줌
+    void ShowNotices(List<LostItem> lost, List<string> failedLines)
     {
         if (notices == null || lost.Count == 0) return;
 
-        EnsureEventSystem(); // 버튼 클릭을 받으려면 필요
+        EnsureEventSystem(); // X 버튼 클릭을 받으려면 필요
 
-        foreach (var entry in lost)
+        for (int i = 0; i < lost.Count; i++)
         {
-            ItemData item = entry.item;
+            ItemData item = lost[i].item;
             string itemName = item != null ? item.itemName : "?";
-
-            // 줄 내용은 알림이 갱신될 때마다 다시 계산함 (다른 알림에서 이미 포기한 의뢰는 사라지게)
-            notices.Show("사라진 물품: " + itemName,
-                () => AbandonQuestLine(item),
-                () => AbandonQuestsRequiring(item));
+            string failedLine = i < failedLines.Count ? failedLines[i] : string.Empty;
+            notices.Show("사라진 물품: " + itemName, () => failedLine, null);
         }
     }
 
-    // "'의뢰 이름' 포기" (아직 진행 중인 의뢰만)
-    static string AbandonQuestLine(ItemData item)
+    // 이 물품이 필요한데 가방에 더 이상 충분히 없는 진행 중 의뢰를 포기(실패) 처리하고 "'의뢰 이름' 실패"를 돌려줌.
+    // 그 의뢰에서 받아 가방에 남은 물품도 함께 회수됨 (CancelQuest가 처리)
+    static string FailQuestsRequiring(ItemData item)
     {
+        var quests = QuestManager.Instance;
+        if (quests == null) return string.Empty;
+
+        var inventory = FindFirstObjectByType<Inventory>();
         var names = new List<string>();
-        foreach (var quest in ActiveQuestsRequiring(item)) names.Add(quest.questName);
+        foreach (var quest in ActiveQuestsRequiring(item))
+        {
+            if (inventory != null && quests.HasRequiredItems(quest, inventory)) continue; // 같은 물품이 아직 남아 있으면 계속 진행 가능
+            if (quests.CancelQuest(quest, inventory)) names.Add(quest.questName);
+        }
         if (names.Count == 0) return string.Empty;
-        return "'" + string.Join("', '", names) + "' 포기";
+        return "'" + string.Join("', '", names) + "' 실패";
     }
 
     // 씬에 EventSystem이 없으면(예: 정글 던전) 알림의 X 버튼을 누를 수 없으므로 하나 만들어 둠.

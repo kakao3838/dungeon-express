@@ -64,6 +64,7 @@ public class QuestPanelController : MonoBehaviour
         currentTab = !hasMain && hasRegular ? QuestTab.Regular : QuestTab.Main;
         selectedQuest = null;
         CloseConfirm(); // [취소] 탭을 다시 열 때 팝업이 남아 있지 않게
+        if (cancelButton != null) cancelButton.SetActive(false);
         Refresh();
     }
 
@@ -162,8 +163,8 @@ public class QuestPanelController : MonoBehaviour
         }
         objectivesText.text = sb.ToString();
 
-        // [취소] 진행 중인 의뢰(완료 탭 제외)에는 모두 [의뢰 취소] 버튼을 보여줌
-        if (cancelButton != null) cancelButton.SetActive(!done);
+        // 의뢰는 물품을 잃으면 자동으로 포기(실패)되므로 직접 취소하는 [의뢰 취소] 버튼은 쓰지 않음
+        if (cancelButton != null) cancelButton.SetActive(false);
     }
 
     // [취소] [의뢰 취소] 버튼 → 확인 팝업 열기

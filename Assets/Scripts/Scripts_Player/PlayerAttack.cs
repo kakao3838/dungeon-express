@@ -12,7 +12,9 @@ public class PlayerAttack : MonoBehaviour
     public LayerMask enemyLayer;
     [Tooltip("끄면 공중에서는 공격 입력을 무시합니다.")]
     public bool allowAirAttack = true;
-    [SerializeField] private float attackAnimationDuration = 0.6f;
+    [SerializeField] private float attackAnimationDuration = 0.42f;
+    [Tooltip("공격 중에 누른 입력을 이 시간(초) 동안 기억했다가 공격이 끝나면 이어서 공격")]
+    [SerializeField] private float attackBufferTime = 0.25f;
     [Tooltip("공격 모션 중 타격 판정이 나가는 시점 (0 = 시작, 1 = 끝). 배트를 휘두르는 순간에 맞게 합니다")]
     [Range(0f, 1f)] [SerializeField] private float hitTimeNormalized = 0.35f;
     [SerializeField] private AnimationClip attackLeftClip;
@@ -25,6 +27,7 @@ public class PlayerAttack : MonoBehaviour
     private bool isAttacking;
     private int ignoreAttackUntilFrame = -1;
     private bool wasBlockedLastFrame;
+    private float bufferedAttackUntil = -1f;
 
     void Awake()
     {
@@ -56,22 +59,28 @@ public class PlayerAttack : MonoBehaviour
         bool ignore = blocked || wasBlockedLastFrame || Time.frameCount <= ignoreAttackUntilFrame;
         wasBlockedLastFrame = blocked;
 
-        if (attackPressed && !ignore)
+        if (ignore)
         {
-            if (vineClimb != null && vineClimb.IsClimbing)
-                return;
-
-            if (!allowAirAttack && controller != null && !controller.IsGrounded)
-                return;
-
-            if (isAttacking)
-                return;
-
-            if (animator != null)
-                StartCoroutine(PlayAttackAnimation());
-            else
-                Attack();
+            bufferedAttackUntil = -1f;
+            return;
         }
+
+        // 공격 중에 누르면 기억해 뒀다가 끝나자마자 이어서 공격
+        if (attackPressed) bufferedAttackUntil = Time.time + attackBufferTime;
+        bool wantsAttack = attackPressed || Time.time <= bufferedAttackUntil;
+        if (!wantsAttack || isAttacking) return;
+
+        if (vineClimb != null && vineClimb.IsClimbing)
+            return;
+
+        if (!allowAirAttack && controller != null && !controller.IsGrounded)
+            return;
+
+        bufferedAttackUntil = -1f;
+        if (animator != null)
+            StartCoroutine(PlayAttackAnimation());
+        else
+            Attack();
     }
 
     // UI(대화창·결과창·메뉴 등)가 떠 있거나 UI 위를 클릭 중이면 공격하지 않음
@@ -90,11 +99,13 @@ public class PlayerAttack : MonoBehaviour
         // 일시정지가 풀리는 클릭과 같은 프레임에 공격이 나가지 않게 함
         ignoreAttackUntilFrame = Time.frameCount;
         wasBlockedLastFrame = false;
+        bufferedAttackUntil = -1f;
     }
 
     private IEnumerator PlayAttackAnimation()
     {
         isAttacking = true;
+        AudioManager.Play(Sfx.Swing);
         bool facingRight = controller != null && controller.IsFacingRight;
         AnimationClip attackClip = facingRight ? attackRightClip : attackLeftClip;
         float elapsed = 0f;
@@ -157,6 +168,7 @@ public class PlayerAttack : MonoBehaviour
         Vector2 hitCenter = origin + attackDirection * attackRange;
 
         Collider2D[] hits = Physics2D.OverlapCircleAll(hitCenter, hitboxRadius, enemyLayer);
+        bool landed = false; // 한 번 휘두를 때 타격 소리·타격감은 한 번만
         foreach (var hit in hits)
         {
             Monster monster = hit.GetComponent<Monster>();
@@ -166,6 +178,7 @@ public class PlayerAttack : MonoBehaviour
             if (monster != null)
             {
                 monster.TakeDamage(attackDamage, transform.position);
+                landed = true;
                 continue;
             }
 
@@ -175,7 +188,14 @@ public class PlayerAttack : MonoBehaviour
             if (damageable != null)
             {
                 damageable.TakeDamage(attackDamage);
+                landed = true;
             }
+        }
+
+        if (landed)
+        {
+            AudioManager.Play(Sfx.Hit);
+            HitFeedback.Impact();
         }
     }
 

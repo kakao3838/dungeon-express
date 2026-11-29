@@ -22,6 +22,26 @@ public class PlayerHealth : MonoBehaviour, IDamageable
     public int CurrentHearts { get; private set; }
     public bool IsDead => isDead;
 
+    // 테스트용 HP 무한: 켜 두면 맞거나 떨어져도 하트가 줄지 않음 (피격 연출·넉백은 그대로)
+    // 에디터 메뉴 "Dungeon Express/테스트/HP 무한" 또는 플레이 중 F8로 켜고 끔. 정식 빌드에서는 항상 꺼짐
+    // 테스트 배포용: 스크립팅 심볼 TEST_INFINITE_HP를 넣고 빌드하면 빌드에서도 켜진 채로 시작 (F8로 끌 수 있음)
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || TEST_INFINITE_HP
+#if TEST_INFINITE_HP && !UNITY_EDITOR
+    public static bool InfiniteHp = true;
+#else
+    public static bool InfiniteHp;
+#endif
+#if UNITY_EDITOR
+    public const string InfiniteHpPrefKey = "DungeonExpress.Test.InfiniteHp";
+
+    // 플레이를 시작할 때 에디터 메뉴에서 켜 둔 값을 불러옴
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void LoadInfiniteHp() => InfiniteHp = UnityEditor.EditorPrefs.GetBool(InfiniteHpPrefKey, false);
+#endif
+#else
+    public static bool InfiniteHp => false;
+#endif
+
     // UI(하트 아이콘)가 이 이벤트를 구독해서 currentHearts, maxHearts를 받아 갱신하면 됨
     public event Action<int, int> OnHealthChanged;
     public event Action OnDamaged;
@@ -99,6 +119,18 @@ public class PlayerHealth : MonoBehaviour, IDamageable
 
     void Update()
     {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || TEST_INFINITE_HP
+        var keyboard = UnityEngine.InputSystem.Keyboard.current;
+        if (keyboard != null && keyboard.f8Key.wasPressedThisFrame)
+        {
+            InfiniteHp = !InfiniteHp;
+#if UNITY_EDITOR
+            UnityEditor.EditorPrefs.SetBool(InfiniteHpPrefKey, InfiniteHp);
+#endif
+            Debug.Log($"[테스트] HP 무한 {(InfiniteHp ? "켜짐" : "꺼짐")}");
+        }
+#endif
+
         if (!isDead && transform.position.y < fallDeathY)
         {
             FallDeath();
@@ -124,6 +156,16 @@ public class PlayerHealth : MonoBehaviour, IDamageable
     {
         if (isDead || isInvincible || CurrentHearts <= 0) return;
 
+        if (InfiniteHp)
+        {
+            // 하트·물품 품질은 그대로 두고 피격 반응(연출·넉백·무적 시간)만 줌
+            OnDamaged?.Invoke();
+            AudioManager.Play(Sfx.Hurt);
+            isInvincible = true;
+            invincibilityTimer = invincibilityDuration;
+            return;
+        }
+
         int before = CurrentHearts;
         CurrentHearts = Mathf.Max(0, CurrentHearts - amount);
         OnHealthChanged?.Invoke(CurrentHearts, maxHearts);
@@ -136,6 +178,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         }
         else
         {
+            AudioManager.Play(Sfx.Hurt);
             isInvincible = true;
             invincibilityTimer = invincibilityDuration;
         }
@@ -165,8 +208,11 @@ public class PlayerHealth : MonoBehaviour, IDamageable
     void FallDeath()
     {
         int before = CurrentHearts;
-        CurrentHearts = Mathf.Max(0, CurrentHearts - 1);
-        OnHealthChanged?.Invoke(CurrentHearts, maxHearts);
+        if (!InfiniteHp)
+        {
+            CurrentHearts = Mathf.Max(0, CurrentHearts - 1);
+            OnHealthChanged?.Invoke(CurrentHearts, maxHearts);
+        }
         OnDamaged?.Invoke();
         ApplyQualityLoss(before - CurrentHearts, DamageCause.Fall);
 
@@ -174,6 +220,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
 
         if (CurrentHearts > 0)
         {
+            AudioManager.Play(Sfx.Hurt);
             transform.position = respawnPosition;
             if (rb != null)
             {
@@ -194,6 +241,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
     void Die()
     {
         isDead = true;
+        AudioManager.Play(Sfx.Death);
 
         if (animator != null)
         {

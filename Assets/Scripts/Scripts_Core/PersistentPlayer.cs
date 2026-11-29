@@ -43,5 +43,16 @@ public class PersistentPlayer : MonoBehaviour
             playerRigidbody.linearVelocity = Vector2.zero;
             playerRigidbody.angularVelocity = 0f;
         }
+
+        // 스폰 지점이 공중에 있으면 떨어지면서(점프 자세로) 시작하므로 바닥에 바로 세움.
+        // 막 로드된 직후엔 타일맵 콜라이더가 아직 없을 수 있어 못 찾으면 한 프레임 뒤에 다시 시도
+        var controller = GetComponent<PlayerController>();
+        if (controller != null && !controller.SnapToGround()) StartCoroutine(SnapToGroundNextFrame(controller));
+    }
+
+    System.Collections.IEnumerator SnapToGroundNextFrame(PlayerController controller)
+    {
+        yield return new WaitForFixedUpdate();
+        if (controller != null) controller.SnapToGround();
     }
 }

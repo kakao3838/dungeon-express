@@ -4,30 +4,30 @@ using UnityEngine.UI;
 
 public class EquipmentPanelController : MonoBehaviour
 {
-    [Header("4°³ °íÁ¤ ½½·Ô")]
+    [Header("4ê°œ ê³ ì • ìŠ¬ë¡¯")]
     public EquipmentSlotUI weaponSlot;
     public EquipmentSlotUI headSlot;
     public EquipmentSlotUI bodySlot;
     public EquipmentSlotUI shoesSlot;
 
-    [Header("Ä³¸¯ÅÍ ¹Ì¸®º¸±â (PC Àü½Å/¹İ½Å)")]
-    public Image characterPreview; // ¼±ÅÃÇÑ Àåºñ¿¡ ¸Â°Ô Ä³¸¯ÅÍ ÀÌ¹ÌÁö¸¦ ¹Ù²Ù°í ½ÍÀ¸¸é »ç¿ë, ¾Æ´Ï¸é ºñ¿öµÖµµ µÊ
+    [Header("ìºë¦­í„° ë¯¸ë¦¬ë³´ê¸° (PC ì „ì‹ /ë°˜ì‹ )")]
+    public Image characterPreview; // ì„ íƒí•œ ì¥ë¹„ì— ë§ê²Œ ìºë¦­í„° ì´ë¯¸ì§€ë¥¼ ë°”ê¾¸ê³  ì‹¶ìœ¼ë©´ ì‚¬ìš©, ì•„ë‹ˆë©´ ë¹„ì›Œë‘¬ë„ ë¨
 
-    [Header("»ó¼¼ Á¤º¸")]
+    [Header("ìƒì„¸ ì •ë³´")]
     public GameObject detailRoot;
     public GameObject emptyDetailText;
-    public TMP_Text categoryLabel; // "¹«±â"
-    public TMP_Text nameText;      // "¾ß±¸ ¹èÆ®"
+    public TMP_Text categoryLabel; // "ë¬´ê¸°"
+    public TMP_Text nameText;      // "ì•¼êµ¬ ë°°íŠ¸"
     public Image iconImage;
-    public TMP_Text gradeText;        // "µî±Ş: ÃÖÇÏ±Ş"
-    public TMP_Text attackPowerText;  // "±âº» È¿°ú: °ø°İ·Â 10"
-    public TMP_Text magicEffectText;  // "¸¶¹ı È¿°ú: È­¿°"
+    public TMP_Text gradeText;        // "ë“±ê¸‰: ìµœí•˜ê¸‰"
+    public TMP_Text attackPowerText;  // "ê¸°ë³¸ íš¨ê³¼: ê³µê²©ë ¥ 10"
+    public TMP_Text magicEffectText;  // "ë§ˆë²• íš¨ê³¼: í™”ì—¼"
     public TMP_Text descriptionText;
 
     private PlayerEquipment playerEquipment;
     private EquipSlotType selectedSlot = EquipSlotType.Weapon;
 
-    static readonly string[] SlotLabel = { "¹«±â", "¸Ó¸®", "»óÀÇ", "½Å¹ß" };
+    static readonly string[] SlotLabel = { "ë¬´ê¸°", "ë¨¸ë¦¬", "ìƒì˜", "ì‹ ë°œ" };
 
     void OnEnable()
     {
@@ -82,8 +82,8 @@ public class EquipmentPanelController : MonoBehaviour
         iconImage.enabled = item.icon != null;
         iconImage.sprite = item.icon;
         gradeText.text = EquipmentData.GetGradeLabel(item.grade);
-        attackPowerText.text = "°ø°İ·Â " + item.attackPower;
-        magicEffectText.text = string.IsNullOrEmpty(item.magicEffect) ? "¾øÀ½" : item.magicEffect;
-        descriptionText.text = string.IsNullOrEmpty(item.description) ? "¼³¸íÀÌ ¾ø½À´Ï´Ù." : item.description;
+        attackPowerText.text = "ê³µê²©ë ¥ " + item.attackPower;
+        magicEffectText.text = string.IsNullOrEmpty(item.magicEffect) ? "ì—†ìŒ" : item.magicEffect;
+        descriptionText.text = string.IsNullOrEmpty(item.description) ? "ì„¤ëª…ì´ ì—†ìŠµë‹ˆë‹¤." : item.description;
     }
 }

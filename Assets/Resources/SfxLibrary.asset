@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f518bff2504ecbc4699bc8b7b77090f0, type: 3}
+  m_Name: SfxLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::SfxLibrary
+  output: {fileID: -7904415811524944890, guid: b53a0144467193049ab12d68eaf4a3f3, type: 2}
+  entries:
+  - id: 0
+    clip: {fileID: 8300000, guid: 5a2746f08ef192a47904adc769f36e9c, type: 3}
+    volume: 0.8
+    pitchVariation: 0.06
+  - id: 1
+    clip: {fileID: 8300000, guid: eb5cb7dbeb140d64bb3aede93ef0491c, type: 3}
+    volume: 0.8
+    pitchVariation: 0.06
+  - id: 2
+    clip: {fileID: 8300000, guid: cdfb032cc11ddd84eadbaa1978c05723, type: 3}
+    volume: 0.8
+    pitchVariation: 0.08
+  - id: 3
+    clip: {fileID: 8300000, guid: 683bbd53163b5d44ea5de4ead23f969d, type: 3}
+    volume: 1
+    pitchVariation: 0.07
+  - id: 4
+    clip: {fileID: 8300000, guid: af95cd845ad7f154ea9d9e9c2ffdc5d5, type: 3}
+    volume: 0.9
+    pitchVariation: 0.04
+  - id: 5
+    clip: {fileID: 8300000, guid: e4b7e40e91def814d85790b6a82145cb, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+  - id: 6
+    clip: {fileID: 8300000, guid: 9664b4573c1fc2147b620d6964e5ad18, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+  - id: 7
+    clip: {fileID: 8300000, guid: 971dd8002a463f946977268918c5bea7, type: 3}
+    volume: 0.8
+    pitchVariation: 0.03
+  - id: 8
+    clip: {fileID: 8300000, guid: e461680e345593745965b14196ede085, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+  - id: 9
+    clip: {fileID: 8300000, guid: c3bb870b39f0f7144989a41a5ceca4e7, type: 3}
+    volume: 0.9
+    pitchVariation: 0

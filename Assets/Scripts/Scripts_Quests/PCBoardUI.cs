@@ -111,6 +111,10 @@ public class PCBoardUI : MonoBehaviour
         {
             var catalog = QuestCatalog.Load();
             offered = catalog != null ? new List<QuestData>(catalog.pcQuests) : new List<QuestData>();
+
+            // 튜토리얼 의뢰를 포기(실패)했으면 맨 위에 다시 올림
+            var retry = TutorialManager.Instance != null ? TutorialManager.Instance.TutorialQuestToRetry : null;
+            if (retry != null && !offered.Contains(retry)) offered.Insert(0, retry);
         }
 
         allowClose = allowCloseBoard;
@@ -161,6 +165,33 @@ public class PCBoardUI : MonoBehaviour
     {
         if (equipLockMark != null) equipLockMark.SetActive(IsTabLocked(1));
         if (bagLockMark != null) bagLockMark.SetActive(IsTabLocked(2));
+        RefreshTabLockLabels();
+    }
+
+    // 탭 화면 왼쪽의 장비 강화/가방 강화 탭에도 잠김이 보이게 (홈 화면 아이콘처럼 어둡게 + "잠김")
+    private readonly Dictionary<int, string> tabBaseLabels = new Dictionary<int, string>();
+    private static readonly Color TabLocked = new Color(0.66f, 0.66f, 0.66f);
+
+    void RefreshTabLockLabels()
+    {
+        if (tabHighlights == null) return;
+        for (int i = 1; i < tabHighlights.Length; i++)
+        {
+            Image tabImage = tabHighlights[i];
+            if (tabImage == null) continue;
+            bool locked = IsTabLocked(i);
+
+            var label = tabImage.GetComponentInChildren<TMP_Text>(true);
+            if (label != null)
+            {
+                if (!tabBaseLabels.ContainsKey(i)) tabBaseLabels[i] = label.text;
+                label.richText = true;
+                label.text = locked
+                    ? tabBaseLabels[i] + "  <size=75%><color=#FFFFFF>잠김</color></size>"
+                    : tabBaseLabels[i];
+            }
+            if (locked) tabImage.color = TabLocked;
+        }
     }
 
     void ShowTab(int tab)

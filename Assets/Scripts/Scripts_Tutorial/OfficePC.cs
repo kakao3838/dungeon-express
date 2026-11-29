@@ -12,6 +12,7 @@ public class OfficePC : MonoBehaviour
     public PCBoardUI board;
 
     private bool inRange;
+    public bool PlayerInRange => inRange;
 
     private void OnTriggerEnter2D(Collider2D other)
     {

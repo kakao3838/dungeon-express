@@ -214,7 +214,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 64
   allowAirAttack: 1
-  attackAnimationDuration: 0.6
+  attackAnimationDuration: 0.42
   hitTimeNormalized: 0.35
   attackLeftClip: {fileID: 7400000, guid: 4b6ff264f4764a2468eb3e660062ce74, type: 2}
   attackRightClip: {fileID: 7400000, guid: 194a27de6b8b8224aabbe28965c47e3e, type: 2}

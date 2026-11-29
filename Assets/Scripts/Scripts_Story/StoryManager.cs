@@ -302,6 +302,7 @@ public class StoryManager : MonoBehaviour
 
         for (int i = 0; i < elixirCount; i++) inventory.AddItem(elixir);
         Quests.SetFlag(FlagElixirTaken);
+        AudioManager.Play(Sfx.Pickup);
 
         yield return runner.Say("", "영약 " + elixirCount + "개를 얻었다.");
         runner.Close();

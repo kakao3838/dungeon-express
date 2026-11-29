@@ -4,9 +4,9 @@ using UnityEngine;
 
 public enum QuestCategory
 {
-    Main,    // ¸ŞÀÎ Äù½ºÆ®
-    Side,    // »çÀÌµå Äù½ºÆ®
-    Regular  // ÀÏ¹İ Äù½ºÆ®
+    Main,    // ë©”ì¸ í€˜ìŠ¤íŠ¸
+    Side,    // ì‚¬ì´ë“œ í€˜ìŠ¤íŠ¸
+    Regular  // ì¼ë°˜ í€˜ìŠ¤íŠ¸
 }
 
 [Serializable]
@@ -19,32 +19,32 @@ public class QuestItemRequirement
 [CreateAssetMenu(fileName = "NewQuest", menuName = "Dungeon Express/Quest Data")]
 public class QuestData : ScriptableObject
 {
-    [Header("±âº» Á¤º¸")]
+    [Header("ê¸°ë³¸ ì •ë³´")]
     public string questName;
-    [Tooltip("°íÀ¯ ID (ÀúÀå/ºÒ·¯¿À±â¿ë). ÇÑ ¹ø Á¤ÇÏ¸é ¹Ù²ÙÁö ¸¶¼¼¿ä. ¿¹: main_1_1, sub_hunter_snack")]
+    [Tooltip("ê³ ìœ  ID (ì €ì¥/ë¶ˆëŸ¬ì˜¤ê¸°ìš©). í•œ ë²ˆ ì •í•˜ë©´ ë°”ê¾¸ì§€ ë§ˆì„¸ìš”. ì˜ˆ: main_1_1, sub_hunter_snack")]
     public string questId;
     public QuestCategory category;
-    [Tooltip("ÀÇ·ÚÀÎ ÀÌ¸§ (PC ÀÇ·Ú ¸ñ·Ï »ó¼¼¿¡ Ç¥½Ã)")]
+    [Tooltip("ì˜ë¢°ì¸ ì´ë¦„ (PC ì˜ë¢° ëª©ë¡ ìƒì„¸ì— í‘œì‹œ)")]
     public string client;
 
-    [Header("ÀÇ·Ú ¹°Ç°")]
+    [Header("ì˜ë¢° ë¬¼í’ˆ")]
     public List<QuestItemRequirement> requiredItems = new List<QuestItemRequirement>();
-    [Tooltip("²ô¸é Äù½ºÆ®¸¦ ½ÃÀÛÇÒ ¶§ ¹°Ç°À» °¡¹æ¿¡ ÀÚµ¿À¸·Î ³ÖÁö ¾ÊÀ½ (ÀÌ¾ß±â ¼Ó¿¡¼­ Á÷Á¢ ¾ò´Â ¹°Ç°¿ë. ¿¹: ¿µ¾à ¿ì¹°)")]
+    [Tooltip("ë„ë©´ í€˜ìŠ¤íŠ¸ë¥¼ ì‹œì‘í•  ë•Œ ë¬¼í’ˆì„ ê°€ë°©ì— ìë™ìœ¼ë¡œ ë„£ì§€ ì•ŠìŒ (ì´ì•¼ê¸° ì†ì—ì„œ ì§ì ‘ ì–»ëŠ” ë¬¼í’ˆìš©. ì˜ˆ: ì˜ì•½ ìš°ë¬¼)")]
     public bool giveItemsOnStart = true;
 
-    [Header("ÀÇ·Ú Á¤º¸")]
-    public string targetLocation; // ÀÇ·Ú Àå¼Ò (¿¹: "Á¤±Û ´øÀü")
-    public int reward;            // ÀÇ·Ú º¸¼ö (°ñµå)
+    [Header("ì˜ë¢° ì •ë³´")]
+    public string targetLocation; // ì˜ë¢° ì¥ì†Œ (ì˜ˆ: "ì •ê¸€ ë˜ì „")
+    public int reward;            // ì˜ë¢° ë³´ìˆ˜ (ê³¨ë“œ)
 
-    [Header("¼³¸í")]
+    [Header("ì„¤ëª…")]
     [TextArea(3, 6)]
     public string description;
 
-    [Header("Ã¼Å©¸®½ºÆ® (¸ñÇ¥)")]
+    [Header("ì²´í¬ë¦¬ìŠ¤íŠ¸ (ëª©í‘œ)")]
     public List<string> objectives = new List<string>();
 
-    [Header("¿¬°è Äù½ºÆ® (¼±ÅÃ)")]
-    [Tooltip("ÀÌ Äù½ºÆ®¸¦ ¿Ï·áÇÏ¸é ÇØ±İµÇ´Â ´ÙÀ½ Äù½ºÆ®(µé). ÇÏ³ªÀÇ Äù½ºÆ®°¡ ¿©·¯ Äù½ºÆ®·Î ºĞ±âµÉ ¼ö ÀÖ¾î¼­ ¸®½ºÆ®·Î °ü¸®ÇØ¿ä.")]
+    [Header("ì—°ê³„ í€˜ìŠ¤íŠ¸ (ì„ íƒ)")]
+    [Tooltip("ì´ í€˜ìŠ¤íŠ¸ë¥¼ ì™„ë£Œí•˜ë©´ í•´ê¸ˆë˜ëŠ” ë‹¤ìŒ í€˜ìŠ¤íŠ¸(ë“¤). í•˜ë‚˜ì˜ í€˜ìŠ¤íŠ¸ê°€ ì—¬ëŸ¬ í€˜ìŠ¤íŠ¸ë¡œ ë¶„ê¸°ë  ìˆ˜ ìˆì–´ì„œ ë¦¬ìŠ¤íŠ¸ë¡œ ê´€ë¦¬í•´ìš”.")]
     public List<QuestData> unlocksQuests = new List<QuestData>();
 
     

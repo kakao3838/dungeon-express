@@ -26,7 +26,8 @@ public static class GamePause
         holders++;
         if (holders > 1) return;
 
-        prevTimeScale = Time.timeScale > 0f ? Time.timeScale : 1f;
+        // 타격 순간 정지(HitFeedback)로 느려진 값을 저장하면 창을 닫은 뒤에도 느린 채로 남으므로 1 미만은 1로 봄
+        prevTimeScale = Time.timeScale >= 1f ? Time.timeScale : 1f;
         Time.timeScale = 0f;
 
         disabledInputs.Clear();

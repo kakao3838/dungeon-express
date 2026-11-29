@@ -49,9 +49,18 @@ public class DeathNoticeStack : MonoBehaviour
         var closeButton = close != null ? close.GetComponent<Button>() : null;
         if (closeButton != null) closeButton.onClick.AddListener(() => Dismiss(entry));
 
-        // 포기 줄을 눌러서 쓰는 버튼으로 만듦 (견본에 버튼이 없어도 여기서 붙임)
+        // 누를 동작이 있을 때만 아래 줄을 버튼으로 만듦 (견본에 버튼이 없어도 여기서 붙임).
+        // 없으면 그냥 글자로 보여줌 (예: "'의뢰 이름' 실패")
         var sub = notice.transform.Find("Sub");
-        if (sub != null)
+        if (sub != null && onSubClick == null)
+        {
+            var text = sub.GetComponent<TMP_Text>();
+            text.raycastTarget = false;
+            text.fontStyle &= ~FontStyles.Underline;
+            var button = sub.GetComponent<Button>();
+            if (button != null) button.enabled = false;
+        }
+        else if (sub != null)
         {
             var text = sub.GetComponent<TMP_Text>();
             text.raycastTarget = true;

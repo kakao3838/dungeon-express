@@ -13,7 +13,9 @@ public class ScenePlayerSpawner : MonoBehaviour
         if (PersistentPlayer.Instance == null)
         {
             Vector3 pos = spawnPoint != null ? spawnPoint.position : Vector3.zero;
-            Instantiate(playerPrefab, pos, Quaternion.identity);
+            GameObject player = Instantiate(playerPrefab, pos, Quaternion.identity);
+            var controller = player.GetComponent<PlayerController>();
+            if (controller != null) controller.SnapToGround();
             Debug.Log("PersistentPlayer가 없어서 테스트용 플레이어를 자동 생성했습니다.");
         }
     }
