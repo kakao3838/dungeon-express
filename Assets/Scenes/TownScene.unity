@@ -1630,8 +1630,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4581716915e93174fa65196f67dd265b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CameraFollow
-  smoothSpeed: 5
+  followSharpness: 10
   offset: {x: 0, y: 0, z: -10}
+  lookAheadDistance: 1.2
+  lookAheadSharpness: 3
   clampToMapArea: 1
 --- !u!114 &252511188
 MonoBehaviour:
@@ -2217,7 +2219,7 @@ MonoBehaviour:
   elixir: {fileID: 11400000, guid: 6a2768e8c3b928647a00133140d76fd5, type: 2}
   deliveryPayout: 2000
   elixirCount: 3
-  debugWarpToLeon: 1
+  debugWarpToLeon: 0
 --- !u!4 &311175219
 Transform:
   m_ObjectHideFlags: 0
@@ -9588,7 +9590,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 49f8e28d4c2d90a4489ef4ab1fd66914, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TutorialManager
-  runTutorial: 0
+  runTutorial: 1
   tutorialQuest: {fileID: 11400000, guid: 9c235f827b6863c4dbb566355b5a1b7f, type: 2}
   townSceneName: TownScene
   stopDistanceFromBoss: 2.5
@@ -12705,7 +12707,7 @@ RectTransform:
   m_GameObject: {fileID: 1694155906}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.01, y: 0.01, z: 0.01}
+  m_LocalScale: {x: 0.0075, y: 0.0075, z: 0.0075}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 405420233}
@@ -16682,6 +16684,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 981680714340007490, guid: 34f98e1336dc6d74689fcea56253ce6e, type: 3}
+      propertyPath: runSpeed
+      value: 8.5
+      objectReference: {fileID: 0}
     - target: {fileID: 2743947416986101687, guid: 34f98e1336dc6d74689fcea56253ce6e, type: 3}
       propertyPath: m_Name
       value: Player

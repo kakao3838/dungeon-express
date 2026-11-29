@@ -84,6 +84,7 @@ public sealed class GoldPickup : MonoBehaviour
         if (keyboard == null || !keyboard.fKey.wasPressedThisFrame) return;
 
         playerWallet.AddGold(goldAmount);
+        AudioManager.Play(Sfx.Pickup);
         Destroy(gameObject);
     }
 

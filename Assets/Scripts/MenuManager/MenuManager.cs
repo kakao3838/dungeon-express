@@ -177,8 +177,8 @@ public class MenuManager : MonoBehaviour
             return;
         }
 
-        // E / Tab : 지도 탭부터 열기 / 닫기 (마지막으로 보던 탭으로 열고 싶으면 MenuTab.Map 대신 CurrentTab)
-        if (keyboard.eKey.wasPressedThisFrame || keyboard.tabKey.wasPressedThisFrame)
+        // Tab : 지도 탭부터 열기 / 닫기 (마지막으로 보던 탭으로 열고 싶으면 MenuTab.Map 대신 CurrentTab)
+        if (keyboard.tabKey.wasPressedThisFrame)
         {
             if (IsOpen) Close();
             else Open(MenuTab.Map);

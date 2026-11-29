@@ -366,6 +366,7 @@ public sealed class SaveSlotWindow : MonoBehaviour
             entrySession?.Saved(); // Only successful disk writes can authorize entry.
             selected = slot;
             Refresh();
+            AudioManager.Play(Sfx.Save);
             StartCoroutine(ShowSuccessAndClose("저장 완료"));
         }
         catch (Exception e) { ShowFailure(e, "저장하지 못했습니다. 게임 데이터와 저장 경로를 확인한 뒤 다시 시도해 주세요."); }
@@ -391,6 +392,7 @@ public sealed class SaveSlotWindow : MonoBehaviour
         try
         {
             SaveCurrentProfile();
+            AudioManager.Play(Sfx.Save);
             StartCoroutine(ShowSuccessAndClose("\uC800\uC7A5 \uC644\uB8CC"));
         }
         catch (Exception e) { ShowFailure(e, "\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4. \uC800\uC7A5 \uB370\uC774\uD130\uB97C \uD655\uC778\uD574 \uC8FC\uC138\uC694."); }
@@ -403,6 +405,7 @@ public sealed class SaveSlotWindow : MonoBehaviour
             SaveCurrentProfile();
             entrySession?.ChooseSave();
             entrySession?.Saved();
+            AudioManager.Play(Sfx.Save);
             Close();
         }
         catch (Exception e) { ShowFailure(e, "\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4. \uB358\uC804\uC5D0 \uC785\uC7A5\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4."); }

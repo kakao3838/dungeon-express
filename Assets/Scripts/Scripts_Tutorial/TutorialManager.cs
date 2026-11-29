@@ -266,10 +266,20 @@ public class TutorialManager : MonoBehaviour
         float startX = player.transform.position.x;
         while (Mathf.Abs(player.transform.position.x - startX) < 1.5f) yield return null;
 
-        // PC 상호작용 안내
+        // PC 상호작용 안내: PC 앞에 있을 때만 F 안내를 띄우고, 멀어지면 다시 이동 안내로 돌아감
         phase = Phase.WaitPC;
-        ShowKeyGuide("", new[] { new KeyRow(new[] { "F" }, "PC 앞에서 F키를 눌러 상호작용할 수 있습니다.") }, false);
-        while (phase == Phase.WaitPC) yield return null; // OnPCInteract가 phase를 바꿈
+        bool showingPcGuide = false;
+        ShowPcGuide(false);
+        while (phase == Phase.WaitPC) // OnPCInteract가 phase를 바꿈
+        {
+            bool near = pc == null || pc.PlayerInRange;
+            if (near != showingPcGuide)
+            {
+                showingPcGuide = near;
+                ShowPcGuide(near);
+            }
+            yield return null;
+        }
         HideKeyGuide();
 
         yield return RunPC();
@@ -277,6 +287,14 @@ public class TutorialManager : MonoBehaviour
         // PC를 마치면 문으로 안내
         phase = Phase.AfterPC;
         ShowKeyGuide("", new[] { new KeyRow(new[] { "F" }, "문 앞에서 F키를 눌러 던전을 선택할 수 있습니다.") }, false);
+    }
+
+    void ShowPcGuide(bool nearPC)
+    {
+        if (nearPC)
+            ShowKeyGuide("", new[] { new KeyRow(new[] { "F" }, "PC 앞에서 F키를 눌러 상호작용할 수 있습니다.") }, false);
+        else
+            ShowKeyGuide("", new[] { new KeyRow(new[] { "W", "A", "S", "D" }, "를 눌러 PC 앞으로 이동하세요.") }, false);
     }
 
     void PlacePlayerNextToDoor(Transform door)
@@ -362,6 +380,19 @@ public class TutorialManager : MonoBehaviour
         yield return Say(Boss, "아, 깜빡했군. PC를 설치하면서 문도 함께 손을 좀 봤다네. 이제 옆의 기기를 조작하면 원하는 던전으로 바로 이동할 수 있을 걸세.");
         yield return Say(Boss, "이제 의뢰를 접수했으니, 배송하러 가보시게! 저 옆에 문이 있으니, 그쪽으로 가면 된다네.");
         CloseDialogue();
+    }
+
+    // 튜토리얼 의뢰를 접수한 뒤 포기(실패)됐다면 PC 의뢰 목록에 다시 올려서 재접수할 수 있게 함 (PCBoardUI가 사용)
+    public QuestData TutorialQuestToRetry
+    {
+        get
+        {
+            var quests = QuestManager.Instance;
+            if (completed || tutorialQuest == null || quests == null) return null;
+            if (phase != Phase.AfterPC && phase != Phase.Dungeon) return null;
+            if (quests.IsQuestActive(tutorialQuest) || quests.IsQuestCompleted(tutorialQuest)) return null;
+            return tutorialQuest;
+        }
     }
 
     bool IsTutorialQuestActive()
@@ -495,7 +526,7 @@ public class TutorialManager : MonoBehaviour
         {
             new KeyRow(new[] { "J" }, "또는 마우스 좌클릭 : 공격"),
             new KeyRow(new[] { "2" }, "인벤토리"),
-            new KeyRow(new[] { "E" }, "또는 Tab : 태블릿 메뉴"),
+            new KeyRow(new[] { "Tab" }, "태블릿 메뉴"),
             new KeyRow(new[] { "Esc" }, "일시정지"),
         }, true);
 

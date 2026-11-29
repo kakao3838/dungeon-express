@@ -1,8 +1,8 @@
 public enum UpgradeGrade
 {
-    Lowest,  // ÃÖÇÏ±Ş
-    Low,     // ÇÏ±Ş
-    Mid,     // Áß±Ş
-    High,    // »ó±Ş
-    Highest  // ÃÖ»ó±Ş
+    Lowest,  // ìµœí•˜ê¸‰
+    Low,     // í•˜ê¸‰
+    Mid,     // ì¤‘ê¸‰
+    High,    // ìƒê¸‰
+    Highest  // ìµœìƒê¸‰
 }

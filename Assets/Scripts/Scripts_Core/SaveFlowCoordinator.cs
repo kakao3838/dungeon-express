@@ -9,8 +9,8 @@ public sealed class SaveFlowCoordinator : MonoBehaviour
     public const string OfficeScene = "TownScene";
     private static SaveFlowCoordinator instance;
     public static bool IsLoading => instance != null && instance.loading;
-    public static bool IsBusy => instance != null && (instance.loading || instance.entryWaiting || instance.directEntry);
-    private bool loading, entryWaiting, directEntry, holdingLoadPause;
+    public static bool IsBusy => instance != null && (instance.loading || instance.directEntry);
+    private bool loading, directEntry, holdingLoadPause;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetState() { instance = null; }
@@ -211,25 +211,9 @@ public sealed class SaveFlowCoordinator : MonoBehaviour
     public static IEnumerator ConfirmDungeonEntry(Action<bool> finished)
     {
         var owner = Ensure();
-        if (owner.entryWaiting || owner.loading) { finished(false); yield break; }
-        string sourceScene = SceneManager.GetActiveScene().name;
-        if (!SaveScenePolicy.IsAllowed(sourceScene, OfficeScene, Application.isEditor, true))
-        {
-            finished(true); // Non-office exits cannot save and retain their original behavior.
-            yield break;
-        }
-        owner.entryWaiting = true;
-        GamePause.Push();
-        bool closed = false, enter = false;
-        try
-        {
-            SaveSlotWindow window = null;
-            try { window = SaveSlotWindow.OpenDungeonEntry(result => { enter = result; closed = true; }, true); }
-            catch (Exception e) { Debug.LogException(e); closed = true; }
-            while (!closed && window != null) yield return null;
-            finished(enter && sourceScene == SceneManager.GetActiveScene().name);
-        }
-        finally { owner.entryWaiting = false; GamePause.Pop(); }
+        // 저장은 사무실의 저장 기계(SavePoint)에서만 함. 문에서는 저장 확인 창 없이 바로 입장
+        finished(!owner.loading);
+        yield break;
     }
 
     public static void EnterDungeon(string sceneName)

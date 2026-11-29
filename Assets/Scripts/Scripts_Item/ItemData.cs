@@ -31,16 +31,29 @@ public class ItemData : ScriptableObject
     public enum Rarity { Common, Rare, Epic, Legendary }
     public Rarity rarity;
 
-    // 의뢰 물품 카드 등 UI에 보여줄 특성 라벨
+    // 의뢰 물품 카드 등 UI에 보여줄 특성 라벨 (기획서 워딩)
     public static string GetTraitLabel(ItemType type)
     {
         switch (type)
         {
             case ItemType.Normal: return "일반";
-            case ItemType.RocketDelivery: return "로켓배송";
-            case ItemType.HeatSensitive: return "고온주의";
-            case ItemType.WaterSensitive: return "수분주의";
-            case ItemType.Fragile: return "충격주의";
+            case ItemType.RocketDelivery: return "빠른 배송";
+            case ItemType.HeatSensitive: return "고온 주의";
+            case ItemType.WaterSensitive: return "물 주의";
+            case ItemType.Fragile: return "충격 주의";
+            default: return "";
+        }
+    }
+
+    // 특성 설명 (기획서 워딩)
+    public static string GetTraitDescription(ItemType type)
+    {
+        switch (type)
+        {
+            case ItemType.RocketDelivery: return "제한 시간 내에 배송하지 않으면 품질 저하";
+            case ItemType.HeatSensitive: return "고온 환경 및 화염 공격에 노출 시 품질 저하";
+            case ItemType.WaterSensitive: return "물에 노출 시 품질 저하";
+            case ItemType.Fragile: return "낙하 및 강한 충격 시 품질 저하";
             default: return "";
         }
     }
