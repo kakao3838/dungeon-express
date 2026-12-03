@@ -44,6 +44,18 @@ public class SwampSink : MonoBehaviour
         lastStepTime = Time.fixedTime;
 
         Vector2 velocity = body.linearVelocity;
+
+        // 공중에 뜬 늪에 아래에서 머리가 닿으면 일반 타일 천장처럼 막고 아래로 밀어냄 (빨려 들어가지 않게)
+        if (TryGetUnderside(other, out float undersideY))
+        {
+            float overlap = other.bounds.max.y - undersideY;
+            if (overlap > 0f) body.position -= new Vector2(0f, overlap + 0.01f);
+            if (velocity.y > 0f) velocity.y = 0f;
+            body.linearVelocity = velocity;
+            standTimer = 0f;
+            return;
+        }
+
         if (velocity.y > 0.5f) return; // 점프해서 빠져나가는 중에는 붙잡지 않음
 
         float gravityStep = Physics2D.gravity.y * body.gravityScale * Time.fixedDeltaTime;
@@ -83,6 +95,25 @@ public class SwampSink : MonoBehaviour
             if (surfaceHits[i].collider != swampCollider) continue;
             if (surfaceHits[i].distance <= 0f) return false; // 시작점이 이미 늪 안 = 수면보다 한참 아래
             surfaceY = surfaceHits[i].point.y;
+            return true;
+        }
+        return false;
+    }
+
+    // 플레이어 몸 중심이 늪 밖(아래)이고 바로 위에 늪이 있으면 그 늪의 아랫면 높이를 돌려줌.
+    // 중심이 이미 늪 안이면(위에서 빠진 경우) false
+    private bool TryGetUnderside(Collider2D player, out float undersideY)
+    {
+        undersideY = 0f;
+        if (swampCollider == null) return false;
+
+        Bounds b = player.bounds;
+        int count = Physics2D.Raycast(b.center, Vector2.up, surfaceFilter, surfaceHits, b.extents.y + 0.5f);
+        for (int i = 0; i < count; i++)
+        {
+            if (surfaceHits[i].collider != swampCollider) continue;
+            if (surfaceHits[i].distance <= 0f) return false;
+            undersideY = surfaceHits[i].point.y;
             return true;
         }
         return false;

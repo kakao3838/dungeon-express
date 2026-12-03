@@ -55,10 +55,11 @@ public sealed class SaveSlotWindow : MonoBehaviour
     public static SaveSlotWindow OpenLoad(Action closed = null, GameObject hostPanel = null) => Open(false, closed, hostPanel);
 
     // New games can only be created in an empty profile. Existing profiles remain available to Continue.
-    public static SaveSlotWindow OpenNewGame(Action<int> selected, Action closed = null)
+    // hostPanel: 타이틀처럼 슬롯 창 틀을 씬에 직접 둔 경우 그 패널을 씀 (불러오기와 같은 창)
+    public static SaveSlotWindow OpenNewGame(Action<int> selected, Action closed = null, GameObject hostPanel = null)
     {
         if (selected == null) throw new ArgumentNullException(nameof(selected));
-        SaveSlotWindow window = Open(false, closed);
+        SaveSlotWindow window = Open(false, closed, hostPanel);
         window.newGameMode = true;
         window.saveMode = true;
         window.newGameSelected = selected;

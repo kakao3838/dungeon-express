@@ -48,6 +48,7 @@ public class PlayerController : MonoBehaviour
     private float slideOffTimer;
     private float slideOffDirection;
     private readonly List<Collider2D> groundHits = new List<Collider2D>();
+    private Collider2D bodyCollider;
     private readonly ContactPoint2D[] contactBuffer = new ContactPoint2D[8];
 
     [HideInInspector] public bool InputLocked; // true면 키 입력을 무시하고 ScriptedMove(-1~1)로만 움직임 (튜토리얼 연출용)
@@ -63,6 +64,8 @@ public class PlayerController : MonoBehaviour
     {
         rb = GetComponent<Rigidbody2D>();
         animator = GetComponent<Animator>();
+        foreach (var col in GetComponents<Collider2D>())
+            if (col.enabled && !col.isTrigger) { bodyCollider = col; break; }
     }
 
     // 덩굴타기·메뉴 등으로 꺼졌다 켜질 때 예전에 남은 점프 여유 시간이 쓰이지 않게 비움
@@ -126,11 +129,18 @@ public class PlayerController : MonoBehaviour
 
     // 대화·저장·맵 이동·골드 같은 감지용 영역(트리거)은 바닥이 아님.
     // 늪만은 트리거여도 점프해서 빠져나올 수 있게 바닥으로 침
+    // 발 폭 전체로 검사해서 발판 모서리에 걸쳐 서 있어도 바닥으로 봄 (예전엔 발 중앙만 봐서 모서리에서 점프 자세로 깜빡였음)
     bool IsTouchingGround()
     {
         var filter = new ContactFilter2D { useTriggers = true };
         filter.SetLayerMask(groundLayer);
-        int count = Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, filter, groundHits);
+        int count;
+        if (bodyCollider != null)
+        {
+            var size = new Vector2(bodyCollider.bounds.size.x * 0.85f, groundCheckRadius * 2f);
+            count = Physics2D.OverlapBox(groundCheck.position, size, 0f, filter, groundHits);
+        }
+        else count = Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, filter, groundHits);
 
         for (int i = 0; i < count; i++)
         {

@@ -149,6 +149,56 @@ public class DeliveryCompleteWindow : MonoBehaviour
             index++;
 
             FillRow(row.transform, req.item.itemName + (units > 1 ? " x" + units : ""), quality, failed, grade, itemBase, itemBonus);
+            AlignRowToHeaders((RectTransform)row.transform);
+        }
+        CenterTableFrame();
+    }
+
+    // 창 배치가 씬마다 복사돼 있어서(던전·정글 던전) 열 때 코드로 정렬함.
+    // 품질(막대+%)과 보상(동전+금액) 묶음을 각 머리글 아래 가운데에 놓고, 금액이 길면 칸을 넓힘
+    void AlignRowToHeaders(RectTransform row)
+    {
+        RectTransform content = rowsParent.parent as RectTransform;
+        if (content == null) return;
+        float rowCenter = row.anchoredPosition.x;
+
+        var qualityHead = content.Find("HeadQuality") as RectTransform;
+        var bar = row.Find("BarBg") as RectTransform;
+        var percent = row.Find("PercentText") as RectTransform;
+        if (qualityHead != null && bar != null && percent != null && bar.gameObject.activeSelf)
+        {
+            const float gap = 16f;
+            float percentWidth = percent.GetComponent<TMP_Text>().preferredWidth;
+            float left = qualityHead.anchoredPosition.x - (bar.sizeDelta.x + gap + percentWidth) / 2f - rowCenter;
+            bar.anchoredPosition = new Vector2(left + bar.sizeDelta.x * bar.pivot.x, bar.anchoredPosition.y);
+            percent.anchoredPosition = new Vector2(left + bar.sizeDelta.x + gap + percent.sizeDelta.x * percent.pivot.x, percent.anchoredPosition.y);
+        }
+
+        var rewardHead = content.Find("HeadReward") as RectTransform;
+        var coin = row.Find("CoinIcon") as RectTransform;
+        var reward = row.Find("RewardText") as RectTransform;
+        if (rewardHead != null && coin != null && reward != null)
+        {
+            const float gap = 10f;
+            float textWidth = reward.GetComponent<TMP_Text>().preferredWidth;
+            reward.sizeDelta = new Vector2(Mathf.Max(reward.sizeDelta.x, textWidth), reward.sizeDelta.y);
+            float left = rewardHead.anchoredPosition.x - (coin.sizeDelta.x + gap + textWidth) / 2f - rowCenter;
+            coin.anchoredPosition = new Vector2(left + coin.sizeDelta.x * coin.pivot.x, coin.anchoredPosition.y);
+            reward.anchoredPosition = new Vector2(left + coin.sizeDelta.x + gap + reward.sizeDelta.x * reward.pivot.x, reward.anchoredPosition.y);
+        }
+    }
+
+    // 표 틀·제목·구분선을 창 가운데로 (조금 오른쪽으로 밀려 있었음)
+    void CenterTableFrame()
+    {
+        RectTransform content = rowsParent != null ? rowsParent.parent as RectTransform : null;
+        if (content == null) return;
+        float center = content.rect.width / 2f;
+        foreach (var name in new[] { "TableBox", "TableTitle", "Separator1", "Separator2" })
+        {
+            var rt = content.Find(name) as RectTransform;
+            if (rt == null || rt.anchorMin.x != rt.anchorMax.x || rt.anchorMin.x != 0f) continue;
+            rt.anchoredPosition = new Vector2(center + rt.sizeDelta.x * (rt.pivot.x - 0.5f), rt.anchoredPosition.y);
         }
     }
 
