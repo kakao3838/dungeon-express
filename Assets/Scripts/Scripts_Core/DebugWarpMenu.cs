@@ -1,0 +1,108 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+
+// 테스트용 맵 이동 창. F7로 열고 닫음.
+// (WebGL 빌드의 기본 IMGUI 글꼴에는 한글이 없어서 창 글자는 영어로 둠)
+// 에디터, Development Build, 또는 테스트 배포 심볼(TEST_INFINITE_HP)을 넣은 빌드에서만 동작하고 정식 빌드에는 들어가지 않음.
+// - 위: 씬 이동 (사무실, 튜토리얼 던전, 정글 던전)
+// - 아래: 지금 씬의 구간(MapArea) 목록. 누르면 그 구간의 맵 이동 도착 지점으로 순간이동
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || TEST_INFINITE_HP
+public class DebugWarpMenu : MonoBehaviour
+{
+    private static readonly string[] Scenes = { "TownScene", "DungeonScene", "JungleDungeonScene" };
+
+    private bool open;
+    private Vector2 scroll;
+    private readonly List<KeyValuePair<string, Transform>> spots = new List<KeyValuePair<string, Transform>>();
+    private bool holdingPause;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void Bootstrap()
+    {
+        var go = new GameObject("DebugWarpMenu");
+        DontDestroyOnLoad(go);
+        go.AddComponent<DebugWarpMenu>();
+    }
+
+    private void Awake() { SceneManager.sceneLoaded += OnSceneLoaded; }
+    private void OnDestroy() { SceneManager.sceneLoaded -= OnSceneLoaded; SetOpen(false); }
+    private void OnSceneLoaded(Scene scene, LoadSceneMode mode) => SetOpen(false);
+
+    private void Update()
+    {
+        var keyboard = Keyboard.current;
+        if (keyboard != null && keyboard.f7Key.wasPressedThisFrame) SetOpen(!open);
+    }
+
+    private void SetOpen(bool value)
+    {
+        if (open == value) return;
+        open = value;
+        if (open) CollectSpots();
+        // 창이 떠 있는 동안 게임을 멈춰 둠 (클릭이 공격으로 나가지 않게)
+        if (open && !holdingPause) { holdingPause = true; GamePause.Push(); }
+        else if (!open && holdingPause) { holdingPause = false; GamePause.Pop(); }
+    }
+
+    // 구간마다 맵 이동 도착 지점 하나를 이동 위치로 씀 (도착 지점은 바닥 위에 있어 안전함)
+    private void CollectSpots()
+    {
+        spots.Clear();
+        var used = new HashSet<MapArea>();
+        foreach (var point in FindObjectsByType<MapTransitionPoint>(FindObjectsSortMode.None))
+        {
+            MapArea area = point.MapArea;
+            if (area == null || !used.Add(area)) continue;
+            string label = string.IsNullOrEmpty(area.MapId) ? area.name : area.MapId;
+            spots.Add(new KeyValuePair<string, Transform>(label, point.ArrivalPoint));
+        }
+        spots.Sort((a, b) => string.CompareOrdinal(a.Key, b.Key));
+    }
+
+    private void OnGUI()
+    {
+        if (!open) return;
+        GUI.matrix = Matrix4x4.Scale(Vector3.one * Mathf.Max(1f, Screen.height / 720f));
+        GUILayout.BeginArea(new Rect(20, 20, 320, 640), "Test Warp (F7)", GUI.skin.window);
+
+        GUILayout.Label("Scenes");
+        foreach (var scene in Scenes)
+        {
+            if (!Application.CanStreamedLevelBeLoaded(scene)) continue;
+            if (GUILayout.Button(scene)) { SetOpen(false); SceneManager.LoadScene(scene); return; }
+        }
+
+        GUILayout.Space(8);
+        GUILayout.Label("Areas in " + SceneManager.GetActiveScene().name );
+        scroll = GUILayout.BeginScrollView(scroll);
+        if (spots.Count == 0) GUILayout.Label("(no areas)");
+        foreach (var spot in spots)
+        {
+            if (spot.Value != null && GUILayout.Button(spot.Key)) { WarpTo(spot.Value.position); break; }
+        }
+        GUILayout.EndScrollView();
+        GUILayout.EndArea();
+    }
+
+    private void WarpTo(Vector3 position)
+    {
+        var player = PersistentPlayer.Instance != null
+            ? PersistentPlayer.Instance.GetComponent<PlayerController>()
+            : FindFirstObjectByType<PlayerController>();
+        if (player == null) return;
+
+        var body = player.GetComponent<Rigidbody2D>();
+        player.transform.position = position;
+        if (body != null) { body.position = position; body.linearVelocity = Vector2.zero; }
+        Physics2D.SyncTransforms();
+
+        // 도착한 구간으로 카메라 범위도 바꿈
+        foreach (var area in MapArea.All)
+            if (area.WorldBounds.Contains(new Vector3(position.x, position.y, area.WorldBounds.center.z))) { area.SetCurrent(); break; }
+        CameraFollow.Instance?.SnapToTarget();
+        SetOpen(false);
+    }
+}
+#endif

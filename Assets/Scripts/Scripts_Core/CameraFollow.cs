@@ -24,6 +24,7 @@ public class CameraFollow : MonoBehaviour
 
     private Camera cam;
     private Transform target;
+    private MapArea currentArea;
     private PlayerController targetController;
     private bool hasSnappedToTarget;
     private Vector3 followPosition; // 흔들림을 뺀 카메라 위치
@@ -125,7 +126,13 @@ public class CameraFollow : MonoBehaviour
         if (cam == null) cam = GetComponent<Camera>();
         if (cam == null || !cam.orthographic) return position;
 
-        MapArea area = MapArea.FindClosest(target.position);
+        // 구간은 플레이어가 다른 구간 안에서 땅을 밟았을 때만 바꿈 (맵 이동·부활은 SnapToTarget이 다시 고름).
+        // 공중에서 가장 가까운 구간으로 바로 바꾸면, 구멍으로 떨어질 때 그 아래에 있는 다른 맵이 잠깐 보였음
+        MapArea closest = MapArea.FindClosest(target.position);
+        bool grounded = targetController == null || targetController.IsGrounded;
+        if (currentArea == null || !currentArea.isActiveAndEnabled || (grounded && IsInside(closest, target.position)))
+            currentArea = closest;
+        MapArea area = currentArea;
         if (area == null) return position;
 
         Bounds bounds = area.WorldBounds;
@@ -146,8 +153,17 @@ public class CameraFollow : MonoBehaviour
         return position;
     }
 
+    static bool IsInside(MapArea area, Vector3 point)
+    {
+        if (area == null) return false;
+        Bounds b = area.WorldBounds;
+        // 가장 높은 타일 위에 서 있으면 발이 범위 바로 위라서 0.5칸까지는 안으로 봄
+        return b.size != Vector3.zero && b.SqrDistance(new Vector3(point.x, point.y, b.center.z)) < 0.25f;
+    }
+
     public void SnapToTarget()
     {
+        currentArea = null; // 순간이동(맵 이동·부활) 뒤에는 도착한 곳 기준으로 다시 고름
         if (target == null)
         {
             GameObject player = GameObject.FindGameObjectWithTag("Player");

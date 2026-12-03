@@ -957,10 +957,10 @@ RectTransform:
   m_Children:
   - {fileID: 864072898}
   - {fileID: 7005919620335152418}
-  - {fileID: 2119413005}
   - {fileID: 1666552121}
   - {fileID: 1898533224}
   - {fileID: 1743117594}
+  - {fileID: 2119413005}
   m_Father: {fileID: 1397877470}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -1634,6 +1634,7 @@ MonoBehaviour:
   offset: {x: 0, y: 0, z: -10}
   lookAheadDistance: 1.2
   lookAheadSharpness: 3
+  lookAheadTurnDelay: 0.3
   clampToMapArea: 1
 --- !u!114 &252511188
 MonoBehaviour:
@@ -12962,14 +12963,6 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8752030594364534353, guid: 7ab4d454a615c4d468d47e4fb2bd9117, type: 3}
-      propertyPath: m_AnchoredPosition.x
-      value: -166.79108
-      objectReference: {fileID: 0}
-    - target: {fileID: 8752030594364534353, guid: 7ab4d454a615c4d468d47e4fb2bd9117, type: 3}
-      propertyPath: m_AnchoredPosition.y
-      value: 238.9997
-      objectReference: {fileID: 0}
-    - target: {fileID: 8752030594364534353, guid: 7ab4d454a615c4d468d47e4fb2bd9117, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
       value: 0
       objectReference: {fileID: 0}
@@ -15142,7 +15135,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -80, y: 290}
+  m_AnchoredPosition: {x: -80, y: 400}
   m_SizeDelta: {x: 340, y: 190}
   m_Pivot: {x: 1, y: 0}
 --- !u!114 &2119413006

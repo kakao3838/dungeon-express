@@ -81,7 +81,7 @@ public sealed class SaveFlowCoordinator : MonoBehaviour
     {
         bool backup = SaveLoadRequest.UsedBackup;
         SaveData loadedData = SaveLoadRequest.Data;
-        ClearOldSessionObjects();
+        ClearSession();
         yield return null; // Destroy old singletons before destination Awake runs.
         AsyncOperation operation = SceneManager.LoadSceneAsync(targetScene);
         if (operation == null) throw new InvalidOperationException("Could not load saved scene: " + targetScene);
@@ -136,7 +136,8 @@ public sealed class SaveFlowCoordinator : MonoBehaviour
             player.StopForMenu(); // PersistentPlayer has already used the destination scene's SpawnPoint.
     }
 
-    private static void ClearOldSessionObjects()
+    // 씬을 넘어 유지되는 한 판의 상태(플레이어·의뢰·튜토리얼·스토리)를 지움. 타이틀로 나갈 때 꼭 불러야 다음 판에 섞이지 않음
+    public static void ClearSession()
     {
         if (PersistentPlayer.Instance != null) Destroy(PersistentPlayer.Instance.gameObject);
         if (QuestManager.Instance != null) Destroy(QuestManager.Instance.gameObject);
@@ -204,7 +205,7 @@ public sealed class SaveFlowCoordinator : MonoBehaviour
         SaveLoadRequest.Clear();
         SavePlayTime.Pause();
         if (SceneManager.GetActiveScene().name == "TitleScene") return;
-        ClearOldSessionObjects();
+        ClearSession();
         SceneManager.LoadScene("TitleScene");
     }
 
