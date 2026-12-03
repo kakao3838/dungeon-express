@@ -288,8 +288,11 @@ public class PCBoardUI : MonoBehaviour
         }
         if (quest == null) return;
 
-        // 의뢰는 한 번에 하나만 접수할 수 있음 (메인/서브 구분 없이, 진행 중인 의뢰를 끝내야 다음 접수)
-        bool blocked = HasActiveQuest();
+        // 의뢰는 여러 개 동시에 받을 수 있음. 다만 받을 때 물품이 가방에 바로 들어오는 의뢰는
+        // 가방 빈칸이 모자라면 접수할 수 없음 (꽉 찬 채로 받으면 물품 없이 의뢰만 시작되던 문제)
+        int needed = SlotsNeeded(quest);
+        int free = FreeSlots();
+        bool blocked = needed > free;
         if (acceptButton != null)
         {
             acceptButton.gameObject.SetActive(allowAccept); // 스토리에서 NPC가 대신 접수할 때는 접수 버튼을 숨김
@@ -297,7 +300,8 @@ public class PCBoardUI : MonoBehaviour
         }
         if (acceptHintText != null)
         {
-            string reason = allowAccept && blocked ? "진행 중인 의뢰를 끝내야\n새 의뢰를 접수할 수 있습니다." : "";
+            string reason = allowAccept && blocked
+                ? "가방 공간이 부족합니다.\n(" + (needed - free) + "칸 더 필요)" : "";
             acceptHintText.text = reason;
             acceptHintText.gameObject.SetActive(reason.Length > 0);
         }
@@ -332,15 +336,26 @@ public class PCBoardUI : MonoBehaviour
         return sb.Length > 0 ? sb.ToString() : "-";
     }
 
-    static bool HasActiveQuest()
+    // 접수할 때 가방에 넣어 주는 물품 개수 (넣어 주지 않는 의뢰는 0)
+    static int SlotsNeeded(QuestData quest)
     {
-        return QuestManager.Instance != null && QuestManager.Instance.activeQuests.Count > 0;
+        if (quest == null || !quest.giveItemsOnStart || quest.requiredItems == null) return 0;
+        int count = 0;
+        foreach (var req in quest.requiredItems)
+            if (req.item != null) count += Mathf.Max(0, req.quantity);
+        return count;
+    }
+
+    static int FreeSlots()
+    {
+        var inventory = FindFirstObjectByType<Inventory>();
+        return inventory != null ? Mathf.Max(0, inventory.maxSlots - inventory.Items.Count) : int.MaxValue;
     }
 
     void AcceptSelected()
     {
-        if (selected == null || QuestManager.Instance == null) return;
-        if (HasActiveQuest() || !allowAccept) return; // 한 번에 하나만 접수
+        if (selected == null || QuestManager.Instance == null || !allowAccept) return;
+        if (SlotsNeeded(selected) > FreeSlots()) return; // 가방 공간 부족
 
         var inventory = FindFirstObjectByType<Inventory>();
         QuestData accepted = selected;
