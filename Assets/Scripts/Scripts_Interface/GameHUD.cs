@@ -21,6 +21,8 @@ public class GameHUD : MonoBehaviour
     public TMP_Text questNameText;
     public TMP_Text questSummaryText;
     public GameObject checkBox;
+    public Sprite checkedObjectiveSprite;
+    public Sprite uncheckedObjectiveSprite;
 
     [Header("Background")]
     public RectTransform background;
@@ -46,6 +48,7 @@ public class GameHUD : MonoBehaviour
         public Image icon;
         public TMP_Text title;
         public TMP_Text summary;
+        public GameObject checkBox;
     }
 
     void Awake()
@@ -58,8 +61,6 @@ public class GameHUD : MonoBehaviour
             questRoot.SetActive(false);
         }
 
-        // Objective progress is not tracked per line yet, so do not show one shared checkbox.
-        if (checkBox != null) checkBox.SetActive(false);
     }
 
     void Update()
@@ -174,13 +175,13 @@ public class GameHUD : MonoBehaviour
             QuestData quest = quests[i].quest;
             QuestRow row = GetRow(i);
             List<string> objectives = GetObjectives(quest);
-            row.icon.sprite = quests[i].completed
-                ? finishedQuestIcon
-                : quest.category == QuestCategory.Main ? mainQuestIcon : normalQuestIcon;
+            row.icon.sprite = quest.category == QuestCategory.Main ? mainQuestIcon : normalQuestIcon;
             row.title.text = quest.questName;
             row.summary.text = string.Join("\n", objectives);
 
             PositionRow(row, yOffset);
+            PositionCheckBox(row.checkBox, yOffset);
+            SetCheckBoxState(row.checkBox, quests[i].completed);
             float summaryHeight = Mathf.Max(34f, row.summary.GetPreferredValues(
                 row.summary.text, row.summary.rectTransform.rect.width, 0f).y);
             row.summary.rectTransform.sizeDelta = new Vector2(
@@ -209,11 +210,13 @@ public class GameHUD : MonoBehaviour
             Image iconClone = Instantiate(questIcon, questRoot.transform);
             TMP_Text titleClone = Instantiate(questNameText, questRoot.transform);
             TMP_Text summaryClone = Instantiate(questSummaryText, questRoot.transform);
+            GameObject checkBoxClone = Instantiate(checkBox, questRoot.transform);
             extraRows.Add(new QuestRow
             {
                 icon = iconClone,
                 title = titleClone,
-                summary = summaryClone
+                summary = summaryClone,
+                checkBox = checkBoxClone
             });
         }
 
@@ -223,13 +226,20 @@ public class GameHUD : MonoBehaviour
             extraRows[i].icon.gameObject.SetActive(active);
             extraRows[i].title.gameObject.SetActive(active);
             extraRows[i].summary.gameObject.SetActive(active);
+            extraRows[i].checkBox.SetActive(active);
         }
     }
 
     QuestRow GetRow(int index)
     {
         if (index == 0)
-            return new QuestRow { icon = questIcon, title = questNameText, summary = questSummaryText };
+            return new QuestRow
+            {
+                icon = questIcon,
+                title = questNameText,
+                summary = questSummaryText,
+                checkBox = checkBox
+            };
         return extraRows[index - 1];
     }
 
@@ -241,6 +251,34 @@ public class GameHUD : MonoBehaviour
         iconRect.anchoredPosition = new Vector2(0f, -2f - yOffset);
         titleRect.anchoredPosition = new Vector2(56f, 2f - yOffset);
         summaryRect.anchoredPosition = new Vector2(46f, -50f - yOffset);
+    }
+
+    static void PositionCheckBox(GameObject box, float yOffset)
+    {
+        if (box == null) return;
+        RectTransform rect = box.GetComponent<RectTransform>();
+        if (rect != null) rect.anchoredPosition = new Vector2(0f, -yOffset);
+    }
+
+    void SetCheckBoxState(GameObject box, bool completed)
+    {
+        if (box == null) return;
+        box.SetActive(true);
+        Transform border = box.transform.Find("CheckBoxBorder");
+        Transform inner = box.transform.Find("CheckBoxInner");
+        Transform check = box.transform.Find("CheckBoxImg");
+        if (border != null) border.gameObject.SetActive(false);
+        if (inner != null) inner.gameObject.SetActive(false);
+        if (check != null)
+        {
+            Image image = check.GetComponent<Image>();
+            if (image != null)
+            {
+                Sprite stateSprite = completed ? checkedObjectiveSprite : uncheckedObjectiveSprite;
+                if (stateSprite != null) image.sprite = stateSprite;
+            }
+            check.gameObject.SetActive(true);
+        }
     }
 
     void SetBackgroundHeight(float contentHeight)
