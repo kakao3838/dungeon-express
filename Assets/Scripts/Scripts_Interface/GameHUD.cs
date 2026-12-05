@@ -1,45 +1,69 @@
+using System.Collections.Generic;
 using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// 화면 왼쪽 위 기본 HUD (환경 정보 아이콘, 체력, 돈, 진행 중인 퀘스트).
-// 프리팹(GameHUD)으로 만들어 두었으니 어느 씬에든 인스턴스만 놓으면 동작합니다.
-// 체력 하트는 같은 프리팹 안의 HeartsUI가 담당합니다.
 public class GameHUD : MonoBehaviour
 {
-    [Header("환경 정보")]
-    public Image environmentIcon; // 사진은 나중에 여기 sprite만 넣으면 됨
+    [Header("Environment")]
+    public Image environmentIcon;
 
-    [Header("돈")]
+    [Header("Gold")]
     public TMP_Text goldText;
 
-    [Header("퀘스트")]
+    [Header("Quest list")]
     public GameObject questRoot;
+    public Image questIcon;
+    public Sprite mainQuestIcon;
+    public Sprite normalQuestIcon;
+    public Sprite finishedQuestIcon;
     public TMP_Text questNameText;
     public TMP_Text questSummaryText;
-    public GameObject checkBox; // 목표가 없으면 같이 숨김
+    public GameObject checkBox;
 
-    [Header("배경 (요약이 길어져 여러 줄이 되면 세로로 같이 늘어남)")]
+    [Header("Background")]
     public RectTransform background;
+
+    [SerializeField, Min(0f)] private float questRowSpacing = 12f;
 
     private PlayerWallet wallet;
     private QuestManager questManager;
     private float baseBackgroundHeight;
-    private float baseSummaryHeight;
+    private float baseQuestRootHeight;
+    private readonly List<QuestRow> extraRows = new List<QuestRow>();
+    private readonly List<QuestData> acceptanceOrder = new List<QuestData>();
+    private QuestData recentlyCompletedQuest;
+
+    private struct QuestListItem
+    {
+        public QuestData quest;
+        public bool completed;
+    }
+
+    private sealed class QuestRow
+    {
+        public Image icon;
+        public TMP_Text title;
+        public TMP_Text summary;
+    }
 
     void Awake()
     {
         if (background != null) baseBackgroundHeight = background.sizeDelta.y;
-        if (questSummaryText != null) baseSummaryHeight = questSummaryText.rectTransform.sizeDelta.y;
+        if (questRoot != null)
+        {
+            RectTransform rootRect = questRoot.GetComponent<RectTransform>();
+            if (rootRect != null) baseQuestRootHeight = rootRect.sizeDelta.y;
+            questRoot.SetActive(false);
+        }
 
-        // 퀘스트를 확인하기 전(QuestManager가 아직 없을 때)에는 견본 문구가 보이지 않게 숨겨둠
-        if (questRoot != null) questRoot.SetActive(false);
+        // Objective progress is not tracked per line yet, so do not show one shared checkbox.
+        if (checkBox != null) checkBox.SetActive(false);
     }
 
     void Update()
     {
-        // Player, QuestManager는 씬 전환 뒤에 나중에 생길 수 있으니 찾을 때까지 계속 시도
         if (wallet == null)
         {
             wallet = FindFirstObjectByType<PlayerWallet>();
@@ -53,11 +77,14 @@ public class GameHUD : MonoBehaviour
         if (questManager == null && QuestManager.Instance != null)
         {
             questManager = QuestManager.Instance;
-            questManager.OnQuestStarted += RefreshQuest;
+            questManager.OnQuestStarted += OnQuestStarted;
             questManager.OnQuestCompleted += OnQuestCompleted;
+            questManager.OnQuestCompletionPresentationClosed += OnQuestCompletionPresentationClosed;
             questManager.OnQuestCancelled += OnQuestCancelled;
             questManager.OnStateRestored += OnQuestStateRestored;
-            RefreshQuest(questManager.TrackedQuest);
+            acceptanceOrder.Clear();
+            acceptanceOrder.AddRange(questManager.activeQuests.Where(quest => quest != null));
+            RefreshQuestList();
         }
     }
 
@@ -66,8 +93,9 @@ public class GameHUD : MonoBehaviour
         if (wallet != null) wallet.OnGoldChanged -= RefreshGold;
         if (questManager != null)
         {
-            questManager.OnQuestStarted -= RefreshQuest;
+            questManager.OnQuestStarted -= OnQuestStarted;
             questManager.OnQuestCompleted -= OnQuestCompleted;
+            questManager.OnQuestCompletionPresentationClosed -= OnQuestCompletionPresentationClosed;
             questManager.OnQuestCancelled -= OnQuestCancelled;
             questManager.OnStateRestored -= OnQuestStateRestored;
         }
@@ -78,64 +106,153 @@ public class GameHUD : MonoBehaviour
         if (goldText != null) goldText.text = gold.ToString();
     }
 
-    void OnQuestStateRestored() => RefreshQuestList();
-
-    void OnQuestCompleted(QuestData completed)
+    void OnQuestStarted(QuestData quest)
     {
+        if (quest != null && !acceptanceOrder.Contains(quest)) acceptanceOrder.Add(quest);
         RefreshQuestList();
     }
 
-    void OnQuestCancelled(QuestData cancelled)
+    void OnQuestCompleted(QuestData quest)
     {
-        // 취소한 퀘스트는 이미 진행 목록에서 빠진 상태이므로, 남은 진행 중 퀘스트 중 가장 최근 것을 보여줌 (없으면 숨김)
-        RefreshQuest(questManager.TrackedQuest);
+        if (quest != null && !acceptanceOrder.Contains(quest)) acceptanceOrder.Add(quest);
+        recentlyCompletedQuest = quest;
+        RefreshQuestList();
     }
 
-    void RefreshQuest(QuestData started) => RefreshQuestList();
+    void OnQuestCompletionPresentationClosed(QuestData quest)
+    {
+        if (quest != recentlyCompletedQuest) return;
+        acceptanceOrder.Remove(quest);
+        recentlyCompletedQuest = null;
+        RefreshQuestList();
+    }
+
+    void OnQuestCancelled(QuestData quest)
+    {
+        acceptanceOrder.Remove(quest);
+        RefreshQuestList();
+    }
+
+    void OnQuestStateRestored()
+    {
+        acceptanceOrder.Clear();
+        acceptanceOrder.AddRange(questManager.activeQuests.Where(quest => quest != null));
+        recentlyCompletedQuest = null;
+        RefreshQuestList();
+    }
 
     void RefreshQuestList()
     {
-        var quests = questManager.activeQuests
-            .Where(quest => quest != null)
-            .OrderBy(quest => GetQuestCategoryPriority(quest.category));
-        string questNames = string.Join("\n", quests.Select(quest => quest.questName));
-        bool has = !string.IsNullOrEmpty(questNames);
+        if (questManager == null || questRoot == null || questIcon == null ||
+            questNameText == null || questSummaryText == null)
+            return;
 
-        if (questRoot != null) questRoot.SetActive(has);
-        if (!has) return;
+        // Keep the acceptance sequence; category never changes row priority.
+        List<QuestListItem> quests = acceptanceOrder
+            .Where(quest => quest != null &&
+                (questManager.activeQuests.Contains(quest) ||
+                 quest == recentlyCompletedQuest))
+            .Select(quest => new QuestListItem
+            {
+                quest = quest,
+                completed = quest == recentlyCompletedQuest
+            })
+            .ToList();
 
-        if (questNameText != null) questNameText.text = "진행 중인 퀘스트";
-        if (checkBox != null) checkBox.SetActive(false);
-
-        if (questSummaryText != null)
+        questRoot.SetActive(quests.Count > 0);
+        if (quests.Count == 0)
         {
-            questSummaryText.text = questNames;
-            FitSummary();
+            SetBackgroundHeight(baseQuestRootHeight);
+            return;
+        }
+
+        EnsureRows(quests.Count);
+
+        float yOffset = 0f;
+        for (int i = 0; i < quests.Count; i++)
+        {
+            QuestData quest = quests[i].quest;
+            QuestRow row = GetRow(i);
+            List<string> objectives = GetObjectives(quest);
+            row.icon.sprite = quests[i].completed
+                ? finishedQuestIcon
+                : quest.category == QuestCategory.Main ? mainQuestIcon : normalQuestIcon;
+            row.title.text = quest.questName;
+            row.summary.text = string.Join("\n", objectives);
+
+            PositionRow(row, yOffset);
+            float summaryHeight = Mathf.Max(34f, row.summary.GetPreferredValues(
+                row.summary.text, row.summary.rectTransform.rect.width, 0f).y);
+            row.summary.rectTransform.sizeDelta = new Vector2(
+                row.summary.rectTransform.sizeDelta.x, summaryHeight);
+            yOffset += 50f + summaryHeight + questRowSpacing;
+        }
+
+        float contentHeight = Mathf.Max(baseQuestRootHeight, yOffset - questRowSpacing);
+        SetBackgroundHeight(contentHeight);
+    }
+
+    List<string> GetObjectives(QuestData quest)
+    {
+        List<string> lines = quest.objectives == null
+            ? new List<string>()
+            : quest.objectives.Where(line => !string.IsNullOrWhiteSpace(line)).ToList();
+        if (lines.Count == 0 && !string.IsNullOrWhiteSpace(quest.description))
+            lines.Add(quest.description);
+        return lines;
+    }
+
+    void EnsureRows(int count)
+    {
+        while (extraRows.Count + 1 < count)
+        {
+            Image iconClone = Instantiate(questIcon, questRoot.transform);
+            TMP_Text titleClone = Instantiate(questNameText, questRoot.transform);
+            TMP_Text summaryClone = Instantiate(questSummaryText, questRoot.transform);
+            extraRows.Add(new QuestRow
+            {
+                icon = iconClone,
+                title = titleClone,
+                summary = summaryClone
+            });
+        }
+
+        for (int i = 0; i < extraRows.Count; i++)
+        {
+            bool active = i + 1 < count;
+            extraRows[i].icon.gameObject.SetActive(active);
+            extraRows[i].title.gameObject.SetActive(active);
+            extraRows[i].summary.gameObject.SetActive(active);
         }
     }
 
-    static int GetQuestCategoryPriority(QuestCategory category)
+    QuestRow GetRow(int index)
     {
-        switch (category)
-        {
-            case QuestCategory.Main: return 0;
-            case QuestCategory.Side: return 1;
-            default: return 2;
-        }
+        if (index == 0)
+            return new QuestRow { icon = questIcon, title = questNameText, summary = questSummaryText };
+        return extraRows[index - 1];
     }
 
-    // 요약이 몇 줄이든 글자가 잘리지 않게 높이를 맞추고, 남색 배경도 그만큼 늘림
-    void FitSummary()
+    static void PositionRow(QuestRow row, float yOffset)
     {
-        var rt = questSummaryText.rectTransform;
-        float needed = questSummaryText.GetPreferredValues(questSummaryText.text, rt.rect.width, 0f).y;
-        float height = Mathf.Max(baseSummaryHeight, needed);
-        rt.sizeDelta = new Vector2(rt.sizeDelta.x, height);
+        RectTransform iconRect = row.icon.rectTransform;
+        RectTransform titleRect = row.title.rectTransform;
+        RectTransform summaryRect = row.summary.rectTransform;
+        iconRect.anchoredPosition = new Vector2(0f, -2f - yOffset);
+        titleRect.anchoredPosition = new Vector2(56f, 2f - yOffset);
+        summaryRect.anchoredPosition = new Vector2(46f, -50f - yOffset);
+    }
+
+    void SetBackgroundHeight(float contentHeight)
+    {
+        RectTransform rootRect = questRoot.GetComponent<RectTransform>();
+        if (rootRect != null)
+            rootRect.sizeDelta = new Vector2(rootRect.sizeDelta.x, contentHeight);
 
         if (background != null)
         {
-            background.sizeDelta = new Vector2(background.sizeDelta.x,
-                baseBackgroundHeight + (height - baseSummaryHeight));
+            float growth = Mathf.Max(0f, contentHeight - baseQuestRootHeight);
+            background.sizeDelta = new Vector2(background.sizeDelta.x, baseBackgroundHeight + growth);
         }
     }
 }

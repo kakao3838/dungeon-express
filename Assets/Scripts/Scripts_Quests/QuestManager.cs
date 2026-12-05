@@ -30,8 +30,14 @@ public class QuestManager : MonoBehaviour
 
     public event Action<QuestData> OnQuestStarted;
     public event Action<QuestData> OnQuestCompleted;
+    public event Action<QuestData> OnQuestCompletionPresentationClosed;
     public event Action<string> OnFlagChanged;
     public event Action OnStateRestored;
+
+    public void NotifyQuestCompletionPresentationClosed(QuestData quest)
+    {
+        if (quest != null) OnQuestCompletionPresentationClosed?.Invoke(quest);
+    }
 
     // Do not use StartQuest/CompleteQuest here: they grant items and trigger story events.
     public void RestoreSaveState(List<QuestData> active, List<QuestData> finished,
