@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 06112c1221b60f643b0b9ee72d9136d9, type: 3}
   m_Name: Area_JungleStart
   m_EditorClassIdentifier: Assembly-CSharp::MapAreaData
-  areaName: "\uAE30\uBCF8\uC815\uAE00"
-  detailMap: {fileID: 3270311749528568799, guid: 5733d66d0d1606e438a682092f8c8a31, type: 3}
+  areaName: "\uC815\uAE00 \uB358\uC804"
+  detailMap: {fileID: 26433093757139533, guid: 7c21586c66036a8479afc20f8058cac3, type: 3}
   worldBounds:
     serializedVersion: 2
     x: 0

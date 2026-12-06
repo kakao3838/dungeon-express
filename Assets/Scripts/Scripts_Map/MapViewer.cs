@@ -20,6 +20,7 @@ public class MapViewer : MonoBehaviour, IDragHandler, IScrollHandler
 
     private float zoom = 1f; // 1 = 처음 크기
     private Canvas rootCanvas;
+    public float detailOverscan = 1.35f;
 
     private float ScaleFactor
     {
@@ -37,12 +38,14 @@ public class MapViewer : MonoBehaviour, IDragHandler, IScrollHandler
 
         Vector2 view = viewport.rect.size;
         Vector2 src = sprite.rect.size;
-        float scale = fitHeight ? view.y / src.y : Mathf.Min(view.x / src.x, view.y / src.y);
+        float scale = fitHeight
+            ? Mathf.Max(view.x / src.x, view.y / src.y) * detailOverscan
+            : Mathf.Min(view.x / src.x, view.y / src.y);
 
         content.sizeDelta = src * scale;
         zoom = 1f;
-        // 긴 지도는 왼쪽 끝(시작 위치)부터 보이게. 아래 ApplyView가 범위 안으로 맞춰 줌
-        content.anchoredPosition = new Vector2(fitHeight ? -1e6f : 0f, 0f);
+        // Begin centered; panning stays within the viewport bounds.
+        content.anchoredPosition = Vector2.zero;
         ApplyView();
     }
 
@@ -58,17 +61,42 @@ public class MapViewer : MonoBehaviour, IDragHandler, IScrollHandler
         if (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed) dir.y += 1f;
         if (dir == Vector2.zero) return;
 
-        // 보는 쪽으로 가려면 지도는 반대로 움직여야 함.
+        // Move the map in the same direction as the pressed key.
         // 태블릿이 열려 있으면 Time.timeScale이 0이라서 unscaledDeltaTime을 써야 움직임
-        content.anchoredPosition -= dir * keyPanSpeed * Time.unscaledDeltaTime;
+        PanBy(dir * keyPanSpeed * Time.unscaledDeltaTime);
+    }
+
+    public void PanBy(Vector2 offset)
+    {
+        if (content == null || viewport == null) return;
+        // Convert the requested on-screen direction into the content parent's
+        // local axes. This keeps left/right/up/down intuitive even when an
+        // ancestor RectTransform has a flipped or rotated transform.
+        Transform contentParent = content.parent;
+        if (contentParent != null)
+        {
+            Vector3 localRight = contentParent.InverseTransformVector(Vector3.right);
+            Vector3 localUp = contentParent.InverseTransformVector(Vector3.up);
+            if (localRight.sqrMagnitude > 0f) localRight.Normalize();
+            if (localUp.sqrMagnitude > 0f) localUp.Normalize();
+
+            Vector3 localOffset = localRight * offset.x + localUp * offset.y;
+            // Panning controls move the viewed map area; the image itself must
+            // travel opposite the requested viewing direction.
+            content.anchoredPosition -= new Vector2(localOffset.x, localOffset.y);
+        }
+        else
+        {
+            content.anchoredPosition -= offset;
+        }
         ApplyView();
     }
 
     public void OnDrag(PointerEventData e)
     {
         if (e.button != PointerEventData.InputButton.Left) return;
-        content.anchoredPosition += e.delta / ScaleFactor;
-        ApplyView();
+        // Dragging follows the pointer, unlike keyboard/pad view navigation.
+        PanBy(-e.delta / ScaleFactor);
     }
 
     public void OnScroll(PointerEventData e)

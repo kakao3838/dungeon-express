@@ -39,12 +39,14 @@ public class InventoryPanelController : MonoBehaviour
     private readonly List<InventorySlotUI> slots = new List<InventorySlotUI>();
     private int currentTab = 0;
     private ItemData selectedItem;
+    private RectTransform qualityBarRect;
     private int selectedQuality = Inventory.FullQuality; // 선택한 아이템이 가방에서 가진 품질(%)
 
     void OnEnable()
     {
         currentTab = 0; // 열 때마다 배달품 탭부터
         selectedItem = null;
+        ResolveDetailReferences();
         FindInventory();
         Refresh();
     }
@@ -55,6 +57,27 @@ public class InventoryPanelController : MonoBehaviour
         if (wallet != null) wallet.OnGoldChanged -= OnGoldChanged;
         inventory = null;
         wallet = null;
+    }
+
+    void ResolveDetailReferences()
+    {
+        Transform detail = transform.Find("ItemDetail");
+        if (detail == null) return;
+
+        if (categoryLabel == null)
+            categoryLabel = FindDetailComponent<TMP_Text>(detail, "Category");
+        if (nameText == null)
+            nameText = FindDetailComponent<TMP_Text>(detail, "Name");
+        if (iconImage == null)
+            iconImage = FindDetailComponent<Image>(detail, "IconBox/Icon");
+        if (qualityBarRect == null && qualityFill != null && qualityFill.parent != null)
+            qualityBarRect = FindDetailComponent<RectTransform>(qualityFill.parent, "QualityBar");
+    }
+
+    static T FindDetailComponent<T>(Transform detail, string path) where T : Component
+    {
+        Transform target = detail.Find(path);
+        return target != null ? target.GetComponent<T>() : null;
     }
 
     void FindInventory()
@@ -158,12 +181,36 @@ public class InventoryPanelController : MonoBehaviour
         bool hasIcon = item.icon != null;
         iconImage.enabled = hasIcon;
         iconImage.sprite = hasIcon ? item.icon : null;
-        iconFallbackText.gameObject.SetActive(!hasIcon);
-        iconFallbackText.text = item.itemName;
+        if (iconFallbackText != null)
+        {
+            iconFallbackText.gameObject.SetActive(!hasIcon);
+            iconFallbackText.text = item.itemName;
+        }
 
         // 아이템 하나하나가 들고 있는 현재 품질을 보여줌 (배송 중 하트가 깎이면 줄어듦)
         qualityRow.SetActive(true);
-        qualityFill.anchorMax = new Vector2(selectedQuality / 100f, 1f);
+        if (qualityFill != null && qualityBarRect != null)
+        {
+            float fillAmount = Mathf.Clamp01(selectedQuality / 100f);
+            qualityFill.anchorMin = qualityBarRect.anchorMin;
+            qualityFill.anchorMax = qualityBarRect.anchorMin;
+            qualityFill.pivot = new Vector2(0f, qualityBarRect.pivot.y);
+            qualityFill.anchoredPosition = new Vector2(
+                qualityBarRect.anchoredPosition.x - qualityBarRect.rect.width * qualityBarRect.pivot.x,
+                qualityBarRect.anchoredPosition.y);
+            qualityFill.sizeDelta = new Vector2(
+                qualityBarRect.rect.width * fillAmount,
+                qualityBarRect.rect.height);
+            qualityFill.localScale = qualityBarRect.localScale;
+            qualityFill.SetSiblingIndex(qualityBarRect.GetSiblingIndex() + 1);
+
+            Image fillImage = qualityFill.GetComponent<Image>();
+            if (fillImage != null)
+            {
+                fillImage.color = new Color32(46, 200, 0, 255);
+                fillImage.type = Image.Type.Sliced;
+            }
+        }
         qualityText.text = selectedQuality + "%";
 
         traitText.text = ItemData.GetTraitLabel(item.itemType);

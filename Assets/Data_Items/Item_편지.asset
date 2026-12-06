@@ -16,8 +16,9 @@ MonoBehaviour:
   itemId: letter
   itemType: 3
   sensitivity: 1
-  icon: {fileID: 0}
-  description: 
+  icon: {fileID: 1665170358935420365, guid: 4d3e0a16c666b534c84320cc2776f9a9, type: 3}
+  description: "\uB204\uAD70\uAC00\uC758 \uB9C8\uC74C\uC774 \uB2F4\uAE34 \uD3B8\uC9C0.
+    \uBB3C\uC5D0 \uC816\uC9C0 \uC54A\uB3C4\uB85D \uC870\uC2EC\uD558\uC5EC \uC804\uB2EC\uD574\uC8FC\uC790."
   quality: 0
   isLocked: 0
   rarity: 0

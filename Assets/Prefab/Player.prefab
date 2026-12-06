@@ -244,7 +244,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1788c2c561191ee4e8607a566bb19a80, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerHealth
-  maxHearts: 3
+  maxHearts: 6
   invincibilityDuration: 1
   respawnDelay: 2.2
   respawnInvincibilityDuration: 1.5

@@ -13,10 +13,13 @@ MonoBehaviour:
   m_Name: helmet
   m_EditorClassIdentifier: Assembly-CSharp::EquipmentData
   equipName: "\uD5EC\uBA67"
+  equipmentId: 
   slotType: 1
-  icon: {fileID: 7989196647571441094, guid: 0b188311b03d8c6428399d5377b3931e, type: 3}
+  icon: {fileID: -3087453141510827120, guid: 862f2b5154a15a64cb4271276d28a1d1, type: 3}
   attackPower: 0
   magicEffect: 
   grade: 0
-  description: "\uC124\uBA85\n"
+  description: "\uBA38\uB9AC\uB97C \uC548\uC804\uD558\uAC8C \uBCF4\uD638\uD574 \uC8FC\uB294
+    \uD5EC\uBA67. \n\uB355\uBD84\uC5D0 \uC55E\uB9CC \uBCF4\uACE0 \uB2EC\uB9B4 \uC218
+    \uC788\uB2E4."
   rarity: 0

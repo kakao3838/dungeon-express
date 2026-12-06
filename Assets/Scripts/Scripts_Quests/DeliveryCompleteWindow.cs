@@ -33,6 +33,7 @@ public class DeliveryCompleteWindow : MonoBehaviour
     private readonly List<GameObject> spawnedRows = new List<GameObject>();
     private bool holdingPause;
     private int openedFrame = -1;
+    private QuestData displayedQuest;
 
     void Awake()
     {
@@ -71,6 +72,7 @@ public class DeliveryCompleteWindow : MonoBehaviour
     {
         if (panel == null || quest == null) return;
 
+        displayedQuest = quest;
         BuildRows(quest, out int baseTotal, out int bonusTotal);
 
         int finalReward = baseTotal + bonusTotal;
@@ -95,6 +97,10 @@ public class DeliveryCompleteWindow : MonoBehaviour
     public void Close()
     {
         if (panel != null) panel.SetActive(false);
+        QuestData closedQuest = displayedQuest;
+        displayedQuest = null;
+        if (closedQuest != null && QuestManager.Instance != null)
+            QuestManager.Instance.NotifyQuestCompletionPresentationClosed(closedQuest);
         ReleasePause();
     }
 
