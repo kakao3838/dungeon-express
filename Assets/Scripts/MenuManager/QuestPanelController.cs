@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using TMPro;
 using UnityEngine;
@@ -22,11 +23,13 @@ public class QuestPanelController : MonoBehaviour
     public GameObject detailRoot;
     public TMP_Text categoryLabel;
     public TMP_Text nameText;
+    public TMP_Text clientText;
     public TMP_Text itemsText;
     public TMP_Text locationText;
     public TMP_Text rewardText;
     public TMP_Text descriptionText;
     public TMP_Text objectivesText;
+    public TMP_Text pinButtonLabel;
 
     [Header("의뢰 취소")] // [취소]
     public GameObject cancelButton;  // 상세 화면의 [의뢰 취소] 버튼
@@ -36,6 +39,13 @@ public class QuestPanelController : MonoBehaviour
     private readonly List<QuestEntryUI> entries = new List<QuestEntryUI>();
     private QuestTab currentTab = QuestTab.Main;
     private QuestData selectedQuest;
+
+    void Awake()
+    {
+        // The prefab placeholder starts disabled so it cannot flash before the
+        // first quest list has been collected.
+        if (emptyListText != null) emptyListText.SetActive(false);
+    }
 
     public static string GetCategoryName(QuestCategory category)
     {
@@ -49,6 +59,11 @@ public class QuestPanelController : MonoBehaviour
 
     void OnEnable()
     {
+        if (pinButtonLabel == null)
+        {
+            Transform pinLabel = transform.Find("PinBtn/Text (TMP)");
+            if (pinLabel != null) pinButtonLabel = pinLabel.GetComponent<TMP_Text>();
+        }
         // 열 때마다 진행 중인 퀘스트가 있는 탭으로 이동 (없으면 메인)
         // 진행 중인 메인 퀘스트가 없고 일반 퀘스트만 있으면 일반 탭으로 시작
         var manager = QuestManager.Instance;
@@ -104,6 +119,7 @@ public class QuestPanelController : MonoBehaviour
             bool isMain = quest.category == QuestCategory.Main;
             if ((currentTab == QuestTab.Main) == isMain) result.Add(quest);
         }
+        result = result.OrderByDescending(manager.IsQuestPinned).ToList();
         return result;
     }
 
@@ -130,7 +146,8 @@ public class QuestPanelController : MonoBehaviour
         for (int i = 0; i < tabUnderlines.Length; i++)
             tabUnderlines[i].SetActive(i == (int)currentTab);
 
-        emptyListText.SetActive(quests.Count == 0);
+        if (emptyListText != null)
+            emptyListText.SetActive(quests.Count == 0);
         ShowDetail(selectedQuest);
     }
 
@@ -141,14 +158,47 @@ public class QuestPanelController : MonoBehaviour
         ShowDetail(selectedQuest);
     }
 
+    public void OnClickPin()
+    {
+        var manager = QuestManager.Instance;
+        if (manager == null || selectedQuest == null || currentTab == QuestTab.Completed) return;
+
+        manager.ToggleQuestPin(selectedQuest);
+        Refresh();
+    }
+
     void ShowDetail(QuestData quest)
     {
         CloseConfirm(); // [취소] 다른 의뢰를 고르거나 탭을 바꾸면 팝업 닫기
-        detailRoot.SetActive(quest != null);
-        if (quest == null) return;
+        bool hasQuest = quest != null;
+        detailRoot.SetActive(hasQuest);
+        if (pinButtonLabel != null)
+        {
+            var manager = QuestManager.Instance;
+            bool isPinned = hasQuest && currentTab != QuestTab.Completed &&
+                manager != null && manager.IsQuestPinned(quest);
+            pinButtonLabel.text = isPinned ? "고정 해제" : "상단 고정";
+        }
+
+        // These fields are siblings of QuestDetail in the prefab, so they must
+        // be hidden explicitly when the selected tab has no quests.
+        if (descriptionText != null)
+        {
+            descriptionText.gameObject.SetActive(hasQuest);
+            if (!hasQuest) descriptionText.text = string.Empty;
+        }
+        if (objectivesText != null)
+        {
+            objectivesText.gameObject.SetActive(hasQuest);
+            if (!hasQuest) objectivesText.text = string.Empty;
+        }
+
+        if (!hasQuest) return;
 
         categoryLabel.text = GetCategoryName(quest.category) + " 퀘스트";
         nameText.text = quest.questName;
+        if (clientText != null)
+            clientText.text = string.IsNullOrWhiteSpace(quest.client) ? "-" : quest.client.Trim();
         itemsText.text = FormatRequiredItems(quest);
         locationText.text = string.IsNullOrEmpty(quest.targetLocation) ? "-" : quest.targetLocation;
         rewardText.text = quest.reward.ToString("N0") + " 골드";

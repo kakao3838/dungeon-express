@@ -21,6 +21,10 @@ public class QuestManager : MonoBehaviour
     private readonly List<QuestData> completedQuests = new List<QuestData>();
     public IReadOnlyList<QuestData> CompletedQuests => completedQuests;
 
+    // User-pinned quests are runtime/save data, never QuestData asset state.
+    private readonly HashSet<string> pinnedQuestIds = new HashSet<string>();
+    public IReadOnlyCollection<string> PinnedQuestIds => pinnedQuestIds;
+
     // 이야기 진행/기능 해금 기록 (예: "cave_collapsed", FlagEquipmentUpgrade)
     private readonly HashSet<string> flags = new HashSet<string>();
     public IReadOnlyCollection<string> Flags => flags;
@@ -41,7 +45,8 @@ public class QuestManager : MonoBehaviour
 
     // Do not use StartQuest/CompleteQuest here: they grant items and trigger story events.
     public void RestoreSaveState(List<QuestData> active, List<QuestData> finished,
-        List<string> restoredFlags, Dictionary<string, int[]> qualityRecords)
+        List<string> restoredFlags, Dictionary<string, int[]> qualityRecords,
+        List<string> restoredPinnedQuestIds = null)
     {
         activeQuests.Clear();
         activeQuests.AddRange(active);
@@ -52,6 +57,10 @@ public class QuestManager : MonoBehaviour
         deliveredQualities.Clear();
         foreach (var pair in qualityRecords)
             deliveredQualities.Add(pair.Key, (int[])pair.Value.Clone());
+        pinnedQuestIds.Clear();
+        if (restoredPinnedQuestIds != null)
+            foreach (string questId in restoredPinnedQuestIds)
+                if (!string.IsNullOrWhiteSpace(questId)) pinnedQuestIds.Add(questId);
     }
 
     public void NotifySaveRestored() => OnStateRestored?.Invoke();
@@ -78,6 +87,20 @@ public class QuestManager : MonoBehaviour
     public bool IsQuestCompleted(QuestData quest)
     {
         return quest != null && completedQuests.Contains(quest);
+    }
+
+    public bool IsQuestPinned(QuestData quest)
+    {
+        return quest != null && pinnedQuestIds.Contains(QuestKey(quest));
+    }
+
+    public bool ToggleQuestPin(QuestData quest)
+    {
+        if (quest == null) return false;
+        string key = QuestKey(quest);
+        if (pinnedQuestIds.Remove(key)) return false;
+        pinnedQuestIds.Add(key);
+        return true;
     }
 
     // 퀘스트를 시작합니다. 이미 진행 중이거나 완료한 퀘스트면 false
@@ -151,6 +174,7 @@ public class QuestManager : MonoBehaviour
         }
 
         activeQuests.Remove(quest);
+        pinnedQuestIds.Remove(QuestKey(quest));
         Debug.Log("퀘스트 취소: " + quest.questName);
         OnQuestCancelled?.Invoke(quest);
         return true;
@@ -189,6 +213,7 @@ public class QuestManager : MonoBehaviour
         // 보상 지급은 DeliveryCompleteWindow가 PlayerWallet에 하므로 여기서는 완료 기록만 남김
         activeQuests.Remove(quest);
         completedQuests.Add(quest);
+        pinnedQuestIds.Remove(QuestKey(quest));
 
         Debug.Log(quest.questName + " 완료! 보상: " + quest.reward + " 골드");
         OnQuestCompleted?.Invoke(quest);
