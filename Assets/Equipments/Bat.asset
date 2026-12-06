@@ -13,10 +13,12 @@ MonoBehaviour:
   m_Name: Bat
   m_EditorClassIdentifier: Assembly-CSharp::EquipmentData
   equipName: "\uC57C\uAD6C\uBC30\uD2B8"
+  equipmentId: 
   slotType: 0
-  icon: {fileID: 1365288284328934772, guid: 5b5c8d630560dbe41abe64dae9b70410, type: 3}
+  icon: {fileID: 6964465331794540779, guid: 87d7939e28429704293e119d9f9d265c, type: 3}
   attackPower: 10
   magicEffect: "\uC5C6\uC74C"
   grade: 0
-  description: "\uC124\uBA85 \uB4E4\uC5B4\uAC08 \uC790\uB9AC"
+  description: "\uAC00\uBCCD\uACE0 \uD2BC\uD2BC\uD55C \uAE08\uC18D \uBC30\uD2B8.
+    \n\uC57C\uAD6C \uC678\uC5D0\uB3C4 \uC4F8\uBAA8\uAC00 \uB9CE\uC740 \uB4EF\uD558\uB2E4."
   rarity: 0
