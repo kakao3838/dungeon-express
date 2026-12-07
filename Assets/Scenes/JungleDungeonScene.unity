@@ -34187,11 +34187,19 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 525971327209364725, guid: 9a79742cab3f4ad4fac93b719f9922c2, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 5042353943192130094, guid: 9a79742cab3f4ad4fac93b719f9922c2, type: 3}
       propertyPath: m_Name
       value: PauseMenu
       objectReference: {fileID: 0}
     - target: {fileID: 5042353943192130094, guid: 9a79742cab3f4ad4fac93b719f9922c2, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5418215396167724498, guid: 9a79742cab3f4ad4fac93b719f9922c2, type: 3}
       propertyPath: m_IsActive
       value: 1
       objectReference: {fileID: 0}
@@ -51234,8 +51242,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9340716b17aa4e4c9f8d3c7b1a2e650f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SwampSink
+  holdTime: 1.2
   sinkSpeed: 0.5
   sinkAcceleration: 30
+  maxLiftDepth: 0.6
 --- !u!1 &1869455404
 GameObject:
   m_ObjectHideFlags: 0
