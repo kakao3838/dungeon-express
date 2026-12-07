@@ -328,7 +328,7 @@ MonoBehaviour:
   regrabDelay: 0.3
   topExitReach: 0.8
   horizontalExitReach: 0.8
-  topEntrySearchDepth: 2
+  topEntrySearchDepth: 5
   topEntryHorizontalReach: 0.6
 --- !u!114 &1609773700234860167
 MonoBehaviour:

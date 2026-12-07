@@ -6,7 +6,19 @@ using UnityEngine;
 /// </summary>
 public sealed class ClimbableVine : MonoBehaviour
 {
+    [Header("Entry / Exit")]
+    [Tooltip("덩굴 아래 끝에서 위쪽 입력으로 매달릴 수 있는지 여부")]
+    [SerializeField] private bool canEnterFromBottom = true;
+    [Tooltip("덩굴 위쪽 지면에서 아래쪽 입력으로 진입할 수 있는지 여부")]
+    [SerializeField] private bool canEnterFromTop = true;
+    [Tooltip("덩굴 위쪽 끝에서 안전한 발판으로 올라갈 수 있는지 여부")]
+    [SerializeField] private bool canExitAtTop = true;
+
     private Collider2D vineCollider;
+
+    public bool CanEnterFromBottom => canEnterFromBottom;
+    public bool CanEnterFromTop => canEnterFromTop;
+    public bool CanExitAtTop => canExitAtTop;
 
     public Bounds VisualBounds
     {
