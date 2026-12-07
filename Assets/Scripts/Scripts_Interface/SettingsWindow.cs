@@ -31,6 +31,8 @@ public class SettingsWindow : MonoBehaviour
     public void Close()
     {
         if (panel != null) panel.SetActive(false);
+        TitleMenu titleMenu = FindFirstObjectByType<TitleMenu>();
+        if (titleMenu != null) titleMenu.OpenMainMenu();
     }
 
     public void OpenSettingsHome()

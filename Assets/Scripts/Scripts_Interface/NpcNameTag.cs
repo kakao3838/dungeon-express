@@ -9,7 +9,7 @@ public class NpcNameTag : MonoBehaviour
 {
     public string displayName;
     [Tooltip("그림 맨 아래(발)에서 이만큼 아래에 이름을 띄움")]
-    public float gapBelowFeet = 0.25f;
+    public float gapBelowFeet = 0.15f;
     public float fontSize = 2.2f;
 
     private static readonly Color NormalColor = new Color(1f, 1f, 1f, 0.95f);

@@ -6630,6 +6630,8 @@ MonoBehaviour:
   keyGuideRows: {fileID: 6560710044269337413}
   keyGuideRowTemplate: {fileID: 4007177224386978663}
   keyCapTemplate: {fileID: 5243554084225769644}
+  keyGuideRowPrefab: {fileID: 4007177224386978663, guid: 5b6f7e3ebb85400db70ac63c043987d6, type: 3}
+  keyCapPrefab: {fileID: 5243554084225769644, guid: 3ad0609dce724a279d6ea072429873db, type: 3}
   keyGuideConfirmButton: {fileID: 919837872938210027}
   tutorialSlides: {fileID: 1743117597}
   pcBoard: {fileID: 1330635327}

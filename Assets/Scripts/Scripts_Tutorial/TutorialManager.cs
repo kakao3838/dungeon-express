@@ -44,6 +44,8 @@ public class TutorialManager : MonoBehaviour
     public RectTransform keyGuideRows;
     public GameObject keyGuideRowTemplate; // 자식: Keys(키캡이 들어갈 곳), Label
     public GameObject keyCapTemplate;      // 자식: Label
+    public GameObject keyGuideRowPrefab;
+    public GameObject keyCapPrefab;
     public Button keyGuideConfirmButton;
 
     [Header("Tutorial slides")]
@@ -650,20 +652,22 @@ public class TutorialManager : MonoBehaviour
             keyGuideTitle.gameObject.SetActive(!string.IsNullOrEmpty(title));
         }
 
+        GameObject rowSource = keyGuideRowPrefab != null ? keyGuideRowPrefab : keyGuideRowTemplate;
+        GameObject keyCapSource = keyCapPrefab != null ? keyCapPrefab : keyCapTemplate;
         foreach (var r in rows)
         {
-            var row = Instantiate(keyGuideRowTemplate, keyGuideRows);
+            var row = Instantiate(rowSource, keyGuideRows);
             row.SetActive(true);
 
             var keysParent = row.transform.Find("Keys");
             var label = row.transform.Find("Label");
             if (label != null) label.GetComponent<TMP_Text>().text = r.label;
 
-            if (keysParent != null && keyCapTemplate != null)
+            if (keysParent != null && keyCapSource != null)
             {
                 foreach (var k in r.keys)
                 {
-                    var cap = Instantiate(keyCapTemplate, keysParent);
+                    var cap = Instantiate(keyCapSource, keysParent);
                     cap.SetActive(true);
                     var capLabel = cap.transform.Find("Label");
                     if (capLabel != null) capLabel.GetComponent<TMP_Text>().text = k;
