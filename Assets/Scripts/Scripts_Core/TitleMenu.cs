@@ -27,9 +27,9 @@ public class TitleMenu : MonoBehaviour
 
     public void OpenMainMenu()
     {
-        mainMenuPanel.SetActive(true);
-        continuePanel.SetActive(false);
-        settingsPanel.SetActive(false);
+        if (mainMenuPanel != null) mainMenuPanel.SetActive(true);
+        if (continuePanel != null) continuePanel.SetActive(false);
+        if (settingsPanel != null) settingsPanel.SetActive(false);
     }
 
     public void OpenContinueMenu()

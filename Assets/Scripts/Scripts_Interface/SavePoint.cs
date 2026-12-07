@@ -20,7 +20,8 @@ public sealed class SavePoint : MonoBehaviour
 
     [Header("안내 표시")]
     public TMP_FontAsset promptFont;
-    public Vector3 promptOffset = new Vector3(0f, 1.8f, 0f);
+    public Sprite promptKeyIcon;
+    public Vector3 promptOffset = new Vector3(0f, 2.2f, 0f);
     [Tooltip("불러오기 후 플레이어가 서 있을 위치입니다.")]
     public Vector3 loadSpawnOffset = new Vector3(-1.2f, 0.1f, 0f);
 
@@ -43,19 +44,36 @@ public sealed class SavePoint : MonoBehaviour
     private void Awake()
     {
         GetComponent<BoxCollider2D>().isTrigger = true;
-        var labelObject = new GameObject("Prompt", typeof(RectTransform));
-        labelObject.transform.SetParent(transform, false);
-        labelObject.transform.localPosition = promptOffset;
+        prompt = new GameObject("Prompt");
+        prompt.transform.SetParent(transform, false);
+        prompt.transform.localPosition = promptOffset;
+
+        if (promptKeyIcon != null)
+        {
+            var keyObject = new GameObject("FKey", typeof(SpriteRenderer));
+            keyObject.transform.SetParent(prompt.transform, false);
+            keyObject.transform.localPosition = new Vector3(0f, -0.2f, 0f);
+            var keyRenderer = keyObject.GetComponent<SpriteRenderer>();
+            keyRenderer.sprite = promptKeyIcon;
+            keyRenderer.sortingOrder = 20;
+        }
+
+        var labelObject = new GameObject("Label", typeof(RectTransform));
+        labelObject.transform.SetParent(prompt.transform, false);
+        labelObject.transform.localPosition = promptKeyIcon != null
+            ? new Vector3(0f, 0.48f, 0f)
+            : Vector3.zero;
         var label = labelObject.AddComponent<TextMeshPro>();
         if (promptFont != null) label.font = promptFont;
-        label.text = "F  저장";
+        label.text = promptKeyIcon != null ? "\uC800\uC7A5" : "F  \uC800\uC7A5";
         label.fontSize = 3f;
         label.alignment = TextAlignmentOptions.Center;
         label.color = Color.white;
-        label.outlineWidth = 0.15f;
-        label.rectTransform.sizeDelta = new Vector2(3f, 0.6f);
+        if (promptKeyIcon != null) label.outlineWidth = 0.15f;
+        label.rectTransform.sizeDelta = promptKeyIcon != null
+            ? new Vector2(1.2f, 0.6f)
+            : new Vector2(3f, 0.6f);
         label.GetComponent<MeshRenderer>().sortingOrder = 20;
-        prompt = labelObject;
         prompt.SetActive(false);
     }
 

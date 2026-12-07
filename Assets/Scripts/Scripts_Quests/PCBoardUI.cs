@@ -43,6 +43,17 @@ public class PCBoardUI : MonoBehaviour
     public GameObject emptyText;
     public GameObject detailRoot;
     public TMP_Text detailNameText;
+    public TMP_Text detailCategoryText;
+    private readonly TMP_Text[] infoRowLabels = new TMP_Text[4];
+    private readonly TMP_Text[] infoRowValues = new TMP_Text[4];
+    private static readonly string[] InfoRowLabels = { "의뢰인", "의뢰 물품", "의뢰 장소", "의뢰 보수" };
+    private static readonly string[][] InfoRowAliases =
+    {
+        new[] { "ClientRow", "Client", "RequesterRow", "Requester" },
+        new[] { "ItemRow", "ItemsRow", "Item", "Items" },
+        new[] { "LocationRow", "PlaceRow", "Location", "Place" },
+        new[] { "RewardRow", "PayRow", "Reward", "Pay" }
+    };
     public TMP_Text detailBodyText;
     public Button acceptButton;
     public TMP_Text acceptHintText; // 접수할 수 없을 때 이유를 보여줌
@@ -62,6 +73,17 @@ public class PCBoardUI : MonoBehaviour
     private int openedFrame = -1;
     private int currentTab = -1;
 
+    // PCBoardCanvas redesign frames. These are resolved by hierarchy so the prefab can
+    // keep its redesigned visuals while reusing the existing quest/inventory UI logic.
+    private bool useRedesignFrames;
+    private GameObject redesignHomeFrame;
+    private GameObject redesignRequestFrame;
+    private GameObject redesignEquipFrame;
+    private GameObject redesignBagFrame;
+    private Image redesignHomeBackground;
+    private Transform redesignTabRoot;
+    private Transform redesignCloseRoot;
+
     public bool IsOpen => panel != null && panel.activeSelf;
 
     // 의뢰 접수 화면(탭)이 열렸을 때 / 퀘스트를 접수했을 때 / PC를 닫았을 때
@@ -71,6 +93,8 @@ public class PCBoardUI : MonoBehaviour
 
     void Awake()
     {
+        BindRedesignFrames();
+
         if (panel != null) panel.SetActive(false);
         if (rowTemplate != null) rowTemplate.gameObject.SetActive(false);
 
@@ -82,6 +106,188 @@ public class PCBoardUI : MonoBehaviour
         if (bagTabButton != null) bagTabButton.onClick.AddListener(() => ShowTab(2));
         if (acceptButton != null) acceptButton.onClick.AddListener(AcceptSelected);
         if (closeButton != null) closeButton.onClick.AddListener(Close);
+    }
+
+    void BindRedesignFrames()
+    {
+        Transform panelRoot = panel != null ? panel.transform : transform.Find("Panel");
+        if (panelRoot == null) return;
+
+        Transform legacyHomeView = panelRoot.Find("Monitor/Screen/HomeView");
+        if (legacyHomeView != null)
+        {
+            legacyHomeView.gameObject.SetActive(false);
+            if (homeView == legacyHomeView.gameObject) homeView = null;
+        }
+        Transform legacyTabView = panelRoot.Find("Monitor/Screen/TabView");
+        if (legacyTabView != null) legacyTabView.gameObject.SetActive(false);
+
+        Transform homeFrame = panelRoot.Find("MonitorFrameHome");
+        Transform requestFrame = panelRoot.Find("MonitorFrameRequest");
+        Transform equipFrame = panelRoot.Find("MonitorFrameEquip");
+        Transform bagFrame = panelRoot.Find("MonitorFrameBag");
+        Transform homeCopy = homeFrame != null ? homeFrame.Find("HomeView_Copy") : null;
+        Transform requestCopy = FindFrameContent(requestFrame, "RequestContent_Copy", "RequestContent");
+        Transform equipCopy = FindFrameContent(equipFrame, "EquipContent_Copy", "EquipContent");
+        Transform bagCopy = FindFrameContent(bagFrame, "BagContent_Copy", "BagContent");
+
+        // The home menu may be missing in an older scene instance; the content frames
+        // are enough to activate the redesigned tab flow.
+        if (homeFrame == null || requestFrame == null || equipFrame == null || bagFrame == null ||
+            requestCopy == null || equipCopy == null || bagCopy == null)
+            return;
+
+        useRedesignFrames = true;
+        redesignHomeFrame = homeFrame.gameObject;
+        redesignRequestFrame = requestFrame.gameObject;
+        redesignEquipFrame = equipFrame.gameObject;
+        redesignBagFrame = bagFrame.gameObject;
+        redesignHomeBackground = homeFrame.Find("Img") != null
+            ? homeFrame.Find("Img").GetComponent<Image>()
+            : null;
+
+        if (homeCopy != null)
+        {
+            homeView = homeCopy.gameObject;
+            requestIconButton = FindButton(homeCopy, "Icon1");
+            equipIconButton = FindButton(homeCopy, "Icon2");
+            bagIconButton = FindButton(homeCopy, "Icon3");
+            equipLockMark = FindChild(homeCopy, "Icon2/LockMark")?.gameObject;
+            bagLockMark = FindChild(homeCopy, "Icon3/LockMark")?.gameObject;
+            hintText = FindText(homeCopy, "Hint");
+        }
+
+        Transform tabRoot = homeFrame.Find("Tab");
+        if (tabRoot != null)
+        {
+            // Keep the shared tab strip above whichever page is selected. The page
+            // frames are siblings of Home, so a tab left inside Home would be drawn
+            // underneath a selected page when that page is brought to the front.
+            tabRoot.SetParent(panelRoot, true);
+            redesignTabRoot = tabRoot;
+            requestTabButton = FindButton(tabRoot, "Request");
+            equipTabButton = FindButton(tabRoot, "Equip");
+            bagTabButton = FindButton(tabRoot, "Bag");
+            tabHighlights = new[]
+            {
+                FindImage(tabRoot, "Request"),
+                FindImage(tabRoot, "Equip"),
+                FindImage(tabRoot, "Bag")
+            };
+        }
+
+        requestContent = requestCopy.gameObject;
+        listParent = FindChild(requestCopy, "List") as RectTransform;
+        rowTemplate = FindButton(requestCopy, "List/RowTemplate");
+        emptyText = FindChild(requestCopy, "EmptyText")?.gameObject;
+        detailRoot = FindChild(requestCopy, "DetailBox")?.gameObject;
+        detailNameText = FindText(requestCopy, "DetailBox/DetailName");
+        detailCategoryText = FindText(requestCopy, "DetailBox/DetailCategory");
+        detailBodyText = FindText(requestCopy, "DetailBox/DetailBody");
+        BindInfoRows(requestCopy);
+        acceptButton = FindButton(requestCopy, "DetailBox/AcceptButton");
+        acceptHintText = FindText(requestCopy, "DetailBox/AcceptHint");
+
+        equipContent = equipCopy.gameObject;
+        equipContentText = equipCopy.GetComponentInChildren<TMP_Text>(true);
+        bagContent = bagCopy.gameObject;
+        bagContentText = bagCopy.GetComponentInChildren<TMP_Text>(true);
+
+        Transform close = panelRoot.Find("CloseBtn");
+        if (close != null)
+        {
+            redesignCloseRoot = close;
+            closeButton = close.GetComponent<Button>();
+        }
+
+        // Keep the home art behind pages, with shared navigation and close controls on top.
+        if (homeCopy != null) homeCopy.SetSiblingIndex(Mathf.Min(1, homeFrame.childCount - 1));
+        homeFrame.transform.SetAsLastSibling();
+        if (redesignTabRoot != null) redesignTabRoot.SetAsLastSibling();
+        if (redesignCloseRoot != null) redesignCloseRoot.SetAsLastSibling();
+    }
+
+    static Transform FindChild(Transform root, string path)
+    {
+        if (root == null) return null;
+        Transform direct = root.Find(path);
+        if (direct != null) return direct;
+
+        // Copied layouts sometimes add an intermediate container; fall back to a name search.
+        string leafName = path.Substring(path.LastIndexOf('/') + 1);
+        foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
+            if (child.name == leafName) return child;
+        return null;
+    }
+
+    static Button FindButton(Transform root, string path)
+    {
+        Transform child = FindChild(root, path);
+        return child != null ? child.GetComponent<Button>() : null;
+    }
+
+    static Image FindImage(Transform root, string path)
+    {
+        Transform child = FindChild(root, path);
+        return child != null ? child.GetComponent<Image>() : null;
+    }
+
+    static TMP_Text FindText(Transform root, string path)
+    {
+        Transform child = FindChild(root, path);
+        return child != null ? child.GetComponent<TMP_Text>() : null;
+    }
+
+    static TMP_Text FindExactText(Transform root, string path)
+    {
+        Transform child = root != null ? root.Find(path) : null;
+        return child != null ? child.GetComponent<TMP_Text>() : null;
+    }
+
+    static Transform FindFrameContent(Transform frame, string copiedName, string originalName)
+    {
+        if (frame == null) return null;
+        return frame.Find(copiedName) ?? frame.Find(originalName);
+    }
+
+    void BindInfoRows(Transform requestRoot)
+    {
+        Transform rowsRoot = FindChild(requestRoot, "DetailBox/InfoRows");
+        if (rowsRoot == null) return;
+
+        for (int i = 0; i < infoRowLabels.Length; i++)
+        {
+            Transform row = null;
+            foreach (string alias in InfoRowAliases[i])
+            {
+                row = rowsRoot.Find(alias);
+                if (row != null) break;
+            }
+            if (row == null && rowsRoot.childCount > i) row = rowsRoot.GetChild(i);
+            if (row == null) continue;
+
+            TMP_Text[] texts = row.GetComponentsInChildren<TMP_Text>(true);
+            foreach (TMP_Text text in texts)
+            {
+                string objectName = text.gameObject.name.ToLowerInvariant();
+                if (objectName.Contains("label") || objectName.Contains("key"))
+                    infoRowLabels[i] = text;
+                else if (objectName.Contains("value") || objectName.Contains("text") || objectName.Contains("content"))
+                    infoRowValues[i] = text;
+            }
+
+            if (texts.Length >= 2)
+            {
+                if (infoRowLabels[i] == null) infoRowLabels[i] = texts[0];
+                if (infoRowValues[i] == null) infoRowValues[i] = texts[1] != infoRowLabels[i] ? texts[1] : null;
+            }
+            else if (texts.Length == 1 && infoRowLabels[i] == null && infoRowValues[i] == null)
+            {
+                string objectName = texts[0].gameObject.name.ToLowerInvariant();
+                if (objectName.Contains("label") || objectName.Contains("key")) infoRowLabels[i] = texts[0];
+                else infoRowValues[i] = texts[0];
+            }
+        }
     }
 
     void Update()
@@ -148,10 +354,28 @@ public class PCBoardUI : MonoBehaviour
 
     void ShowHome()
     {
+        if (useRedesignFrames)
+        {
+            redesignHomeFrame.SetActive(true);
+            if (redesignHomeBackground != null) redesignHomeBackground.enabled = true;
+            redesignRequestFrame.SetActive(false);
+            redesignEquipFrame.SetActive(false);
+            redesignBagFrame.SetActive(false);
+            if (homeView != null) homeView.SetActive(true);
+            if (tabView != null) tabView.SetActive(false);
+            if (redesignTabRoot != null) redesignTabRoot.gameObject.SetActive(true);
+            redesignHomeFrame.transform.SetAsLastSibling();
+            if (redesignTabRoot != null) redesignTabRoot.SetAsLastSibling();
+            if (redesignCloseRoot != null) redesignCloseRoot.SetAsLastSibling();
+            RefreshLocks();
+            return;
+        }
+
         if (homeView != null) homeView.SetActive(true);
         if (tabView != null) tabView.SetActive(false);
         RefreshLocks();
     }
+
 
     bool IsTabLocked(int tab)
     {
@@ -168,8 +392,6 @@ public class PCBoardUI : MonoBehaviour
         RefreshTabLockLabels();
     }
 
-    // 탭 화면 왼쪽의 장비 강화/가방 강화 탭에도 잠김이 보이게 (홈 화면 아이콘처럼 어둡게 + "잠김")
-    private readonly Dictionary<int, string> tabBaseLabels = new Dictionary<int, string>();
     private static readonly Color TabLocked = new Color(0.66f, 0.66f, 0.66f);
 
     void RefreshTabLockLabels()
@@ -179,18 +401,7 @@ public class PCBoardUI : MonoBehaviour
         {
             Image tabImage = tabHighlights[i];
             if (tabImage == null) continue;
-            bool locked = IsTabLocked(i);
-
-            var label = tabImage.GetComponentInChildren<TMP_Text>(true);
-            if (label != null)
-            {
-                if (!tabBaseLabels.ContainsKey(i)) tabBaseLabels[i] = label.text;
-                label.richText = true;
-                label.text = locked
-                    ? tabBaseLabels[i] + "  <size=75%><color=#FFFFFF>잠김</color></size>"
-                    : tabBaseLabels[i];
-            }
-            if (locked) tabImage.color = TabLocked;
+            if (IsTabLocked(i)) tabImage.color = TabLocked;
         }
     }
 
@@ -203,8 +414,27 @@ public class PCBoardUI : MonoBehaviour
         }
         SetHint("");
 
-        if (homeView != null) homeView.SetActive(false);
-        if (tabView != null) tabView.SetActive(true);
+        if (useRedesignFrames)
+        {
+            redesignHomeFrame.SetActive(true);
+            if (redesignHomeBackground != null) redesignHomeBackground.enabled = false;
+            if (homeView != null) homeView.SetActive(false);
+            if (tabView != null) tabView.SetActive(false);
+            if (redesignTabRoot != null) redesignTabRoot.gameObject.SetActive(false);
+            redesignRequestFrame.SetActive(tab == 0);
+            redesignEquipFrame.SetActive(tab == 1);
+            redesignBagFrame.SetActive(tab == 2);
+            GameObject selectedFrame = tab == 0 ? redesignRequestFrame
+                : tab == 1 ? redesignEquipFrame : redesignBagFrame;
+            selectedFrame.transform.SetAsLastSibling();
+            if (redesignTabRoot != null) redesignTabRoot.SetAsLastSibling();
+            if (redesignCloseRoot != null) redesignCloseRoot.SetAsLastSibling();
+        }
+        else
+        {
+            if (homeView != null) homeView.SetActive(false);
+            if (tabView != null) tabView.SetActive(true);
+        }
 
         bool changed = currentTab != tab;
         currentTab = tab;
@@ -255,8 +485,11 @@ public class PCBoardUI : MonoBehaviour
 
             var row = Instantiate(rowTemplate, listParent);
             row.gameObject.SetActive(true);
-            var label = row.transform.Find("Label");
-            if (label != null) label.GetComponent<TMP_Text>().text = quest.questName;
+            TMP_Text label = FindExactText(row.transform, "Name") ?? FindExactText(row.transform, "Label");
+            if (label != null) label.text = quest.questName;
+            TMP_Text categoryLabel = FindExactText(row.transform, "CategoryBadge/CategoryText");
+            if (categoryLabel != null && categoryLabel != label)
+                categoryLabel.text = GetListCategoryLabel(quest.category);
 
             QuestData captured = quest; // 반복문 변수 캡처 문제 방지
             row.onClick.AddListener(() => Select(captured));
@@ -283,8 +516,17 @@ public class PCBoardUI : MonoBehaviour
 
         for (int i = 0; i < rows.Count; i++)
         {
-            var img = rows[i].GetComponent<Image>();
-            if (img != null) img.color = rowQuests[i] == quest ? RowSelected : RowIdle;
+            bool isSelected = rowQuests[i] == quest;
+            Transform selectedFrame = rows[i].transform.Find("SelectedFrame");
+            if (selectedFrame != null)
+            {
+                selectedFrame.gameObject.SetActive(isSelected);
+            }
+            else
+            {
+                var img = rows[i].GetComponent<Image>();
+                if (img != null) img.color = isSelected ? RowSelected : RowIdle;
+            }
         }
         if (quest == null) return;
 
@@ -307,15 +549,65 @@ public class PCBoardUI : MonoBehaviour
         }
 
         if (detailNameText != null) detailNameText.text = quest.questName;
-        if (detailBodyText != null)
+        if (detailCategoryText != null) detailCategoryText.text = GetCategoryLabel(quest.category);
+
+        string[] infoValues =
+        {
+            string.IsNullOrEmpty(quest.client) ? "-" : quest.client,
+            FormatItems(quest),
+            string.IsNullOrEmpty(quest.targetLocation) ? "-" : quest.targetLocation,
+            quest.reward.ToString("N0") + " 골드"
+        };
+        bool hasSeparateInfoRows = true;
+        for (int i = 0; i < infoRowValues.Length; i++)
+        {
+            if (infoRowValues[i] == null)
+            {
+                hasSeparateInfoRows = false;
+                break;
+            }
+        }
+
+        if (hasSeparateInfoRows)
+        {
+            for (int i = 0; i < infoRowValues.Length; i++)
+            {
+                if (infoRowLabels[i] != null) infoRowLabels[i].text = InfoRowLabels[i];
+                infoRowValues[i].text = infoValues[i];
+            }
+            if (detailBodyText != null) detailBodyText.text = quest.description;
+        }
+        else if (detailBodyText != null)
         {
             var sb = new StringBuilder();
-            sb.Append("의뢰인  ").Append(string.IsNullOrEmpty(quest.client) ? "-" : quest.client);
-            sb.Append("\n의뢰 물품  ").Append(FormatItems(quest));
-            sb.Append("\n의뢰 장소  ").Append(string.IsNullOrEmpty(quest.targetLocation) ? "-" : quest.targetLocation);
-            sb.Append("\n의뢰 보수  ").Append(quest.reward.ToString("N0")).Append(" 골드");
+            sb.Append("의뢰인  ").Append(infoValues[0]);
+            sb.Append("\n의뢰 물품  ").Append(infoValues[1]);
+            sb.Append("\n의뢰 장소  ").Append(infoValues[2]);
+            sb.Append("\n의뢰 보수  ").Append(infoValues[3]);
             sb.Append("\n\n").Append(quest.description);
             detailBodyText.text = sb.ToString();
+        }
+    }
+
+    static string GetListCategoryLabel(QuestCategory category)
+    {
+        switch (category)
+        {
+            case QuestCategory.Main: return "메인";
+            case QuestCategory.Side: return "서브";
+            case QuestCategory.Regular: return "일반";
+            default: return "일반";
+        }
+    }
+
+    static string GetCategoryLabel(QuestCategory category)
+    {
+        switch (category)
+        {
+            case QuestCategory.Main: return "메인 퀘스트";
+            case QuestCategory.Side: return "서브 퀘스트";
+            case QuestCategory.Regular: return "일반 퀘스트";
+            default: return "퀘스트";
         }
     }
 

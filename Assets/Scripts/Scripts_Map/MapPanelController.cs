@@ -44,11 +44,18 @@ public class MapPanelController : MonoBehaviour
     {
         inDetail = false;
         bool hasImage = data != null && data.overviewMap != null;
-        bool hasArea = data != null && data.areas != null && data.areas.Length > 0;
+        MapAreaData currentArea = data != null && data.areas != null &&
+            areaIndex >= 0 && areaIndex < data.areas.Length
+            ? data.areas[areaIndex] : null;
+        bool hasArea = currentArea != null;
 
         if (noDataText != null) noDataText.SetActive(!hasImage);
         if (viewer != null) viewer.gameObject.SetActive(hasImage);
-        if (areaTitle != null) areaTitle.gameObject.SetActive(false);
+        if (areaTitle != null)
+        {
+            areaTitle.text = hasArea ? currentArea.areaName : string.Empty;
+            areaTitle.gameObject.SetActive(hasArea);
+        }
         if (enlargeButton != null) enlargeButton.SetActive(hasImage && hasArea);
         if (shrinkButton != null) shrinkButton.SetActive(false);
         if (pinAddButton != null) pinAddButton.SetActive(false);

@@ -95,7 +95,8 @@ MonoBehaviour:
   officeSceneName: TownScene
   allowEditorTestScene: 0
   promptFont: {fileID: 11400000, guid: a768e82a414fc954aad41b461ed6c75e, type: 2}
-  promptOffset: {x: 0, y: 1.8, z: 0}
+  promptKeyIcon: {fileID: 4051853549349518899, guid: f40fb34017484c5419965bca57b79193, type: 3}
+  promptOffset: {x: 0, y: 2.2, z: 0}
   loadSpawnOffset: {x: -1.2, y: 0.1, z: 0}
 --- !u!1 &100001
 GameObject:
