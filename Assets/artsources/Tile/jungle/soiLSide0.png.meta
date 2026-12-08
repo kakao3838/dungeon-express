@@ -96,6 +96,19 @@ TextureImporter:
     ignorePlatformSupport: 0
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
   spriteSheet:
     serializedVersion: 2
     sprites:
@@ -103,17 +116,21 @@ TextureImporter:
       name: soiLSide0_0
       rect:
         serializedVersion: 2
-        x: 6
+        x: 0
         y: 0
-        width: 1018
+        width: 1024
         height: 1024
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
-      physicsShape: []
-      tessellationDetail: -1
+      physicsShape:
+      - - {x: 512, y: 512}
+        - {x: -481, y: 512}
+        - {x: -498, y: -512}
+        - {x: 512, y: -512}
+      tessellationDetail: 0
       bones: []
       spriteID: 83679fc5fe8916e40800000000000000
       internalID: 5647963561523770936
@@ -125,7 +142,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: f6d4b4aedac4fa440bccb2d39037ad4c
     internalID: 0
     vertices: []
     indices: 
