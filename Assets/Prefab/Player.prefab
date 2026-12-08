@@ -194,7 +194,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
   moveSpeed: 4
   runSpeed: 7.5
-  jumpForce: 11
+  jumpForce: 12
   fallGravityMultiplier: 2
   lowJumpGravityMultiplier: 2.5
   coyoteTime: 0.1
