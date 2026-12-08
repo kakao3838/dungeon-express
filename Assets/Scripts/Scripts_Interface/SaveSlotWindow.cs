@@ -19,6 +19,7 @@ public sealed class SaveSlotWindow : MonoBehaviour
     public bool IsOpen => panel != null && panel.activeSelf;
 
     private GameObject panel;
+    private string panelResource;
     private RectTransform windowRect;
     private Image backdrop, windowBackground;
     private Color backdropColor, windowColor;
@@ -48,7 +49,7 @@ public sealed class SaveSlotWindow : MonoBehaviour
         if (!allowOutsideOffice && !SaveScenePolicy.IsAllowed(SceneManager.GetActiveScene().name, officeSceneName,
             Application.isEditor, allowEditorTestScene))
             throw new InvalidOperationException("Saving is only allowed in the office.");
-        SaveSlotWindow window = Open(true, closed);
+        SaveSlotWindow window = Open(true, closed, null, "ProfileSaveConfirmation");
         window.ConfigureCurrentProfileSave();
         return window;
     }
@@ -119,7 +120,8 @@ public sealed class SaveSlotWindow : MonoBehaviour
         window.notice.text = "불러오지 못했습니다. 슬롯을 다시 선택하거나 닫고 타이틀로 돌아가 주세요.";
     }
 
-    private static SaveSlotWindow Open(bool saving, Action closed, GameObject hostPanel = null)
+    private static SaveSlotWindow Open(bool saving, Action closed, GameObject hostPanel = null,
+        string prefabResource = "SaveSlotPanel")
     {
         if (instance == null)
         {
@@ -138,20 +140,23 @@ public sealed class SaveSlotWindow : MonoBehaviour
         // The title already has an editable ContinuePanel shell. Bind the slot
         // controller to that hierarchy instead of creating a second visible UI.
         // Other callers keep using the shared Resources prefab.
+        if (instance.IsOpen) return instance;
+
         if (hostPanel != null && instance.panel != hostPanel)
         {
-            if (instance.IsOpen) return instance;
             if (instance.panel != null) Destroy(instance.panel);
+            instance.panelResource = null;
             instance.Build(hostPanel);
         }
-        else if (instance.panel == null)
+        else if (instance.panel == null || instance.panelResource != prefabResource)
         {
-            GameObject prefab = Resources.Load<GameObject>("SaveSlotPanel");
-            if (prefab == null) throw new InvalidOperationException("Resources/SaveSlotPanel is missing.");
+            if (instance.panel != null) Destroy(instance.panel);
+            GameObject prefab = Resources.Load<GameObject>(prefabResource);
+            if (prefab == null) throw new InvalidOperationException("Resources/" + prefabResource + " is missing.");
+            instance.panelResource = prefabResource;
             instance.Build(Instantiate(prefab, instance.transform));
         }
 
-        if (instance.IsOpen) return instance;
         EnsureEventSystem();
         instance.Show(saving, closed);
         return instance;
@@ -175,7 +180,11 @@ public sealed class SaveSlotWindow : MonoBehaviour
         if (panel == null)
         {
             GameObject prefab = Resources.Load<GameObject>("SaveSlotPanel");
-            if (prefab != null) Build(Instantiate(prefab, transform));
+            if (prefab != null)
+            {
+                panelResource = "SaveSlotPanel";
+                Build(Instantiate(prefab, transform));
+            }
         }
         if (IsOpen && !SaveFlowCoordinator.IsLoading) Close();
     }
@@ -346,10 +355,12 @@ public sealed class SaveSlotWindow : MonoBehaviour
     {
         try
         {
-            if (overwriteExisting) SaveGameService.Delete(slot);
             Action<int> callback = newGameSelected;
             newGameSelected = null;
+            // This close is part of starting a new game; don't reopen the title menu.
+            onClosed = null;
             Close();
+            if (overwriteExisting) SaveGameService.Delete(slot);
             callback?.Invoke(slot);
         }
         catch (Exception e) { ShowFailure(e, "\uD504\uB85C\uD544\uC744 \uC900\uBE44\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4."); }
@@ -383,9 +394,13 @@ public sealed class SaveSlotWindow : MonoBehaviour
         heading.text = "\uD604\uC7AC \uD504\uB85C\uD544\uC5D0 \uC800\uC7A5\uD558\uC2DC\uACA0\uC2B5\uB2C8\uAE4C?";
         confirmButton.GetComponentInChildren<TMP_Text>().text = "\uC800\uC7A5";
         backButton.GetComponentInChildren<TMP_Text>().text = "\uCDE8\uC18C";
+        if (panelResource == "ProfileSaveConfirmation")
+        {
+            confirmButton.GetComponentInChildren<TMP_Text>().text = "\uC608";
+            backButton.GetComponentInChildren<TMP_Text>().text = "\uC544\uB2C8\uC624";
+        }
         confirmButton.interactable = SaveGameService.HasActiveProfile;
         notice.text = SaveGameService.HasActiveProfile ? "" : "\uC120\uD0DD\uB41C \uD504\uB85C\uD544\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.";
-        ApplyLayout(true);
     }
 
     private void SaveCurrentProfileAndClose()
@@ -501,6 +516,7 @@ public sealed class SaveSlotWindow : MonoBehaviour
     private void Build(GameObject shell)
     {
         panel = shell;
+        bool useProfilePrefabLayout = panelResource == "ProfileSaveConfirmation";
         var panelRect = (RectTransform)panel.transform;
         panelRect.anchorMin = Vector2.zero;
         panelRect.anchorMax = Vector2.one;
@@ -511,13 +527,14 @@ public sealed class SaveSlotWindow : MonoBehaviour
         windowBackground = window.GetComponent<Image>();
         backdropColor = backdrop.color;
         windowColor = windowBackground.color;
-        confirmButton = window.Find("BottomButtons/Btn_ResetKeyboard").GetComponent<Button>();
-        backButton = window.Find("BottomButtons/Btn_Back").GetComponent<Button>();
+        confirmButton = FindButton(window, "BottomButtons/Btn_ResetKeyboard", "BottomButtons/Btn_Y");
+        backButton = FindButton(window, "BottomButtons/Btn_Back", "BottomButtons/Btn_N");
         confirmButton.onClick.AddListener(ConfirmSelection);
         backButton.onClick.AddListener(Close);
         backButton.GetComponentInChildren<TMP_Text>().text = "닫기";
         heading = panel.transform.Find("title").GetComponent<TMP_Text>();
-        Place(heading.rectTransform, new Vector2(0, 260), new Vector2(1000, 60));
+        if (!useProfilePrefabLayout)
+            Place(heading.rectTransform, new Vector2(0, 260), new Vector2(1000, 60));
         heading.alignment = TextAlignmentOptions.Center;
         Transform group = window.Find("SaveSlotGroup");
         slotGroup = group.gameObject;
@@ -529,13 +546,17 @@ public sealed class SaveSlotWindow : MonoBehaviour
         });
         skipSaveButton.transform.SetSiblingIndex(1);
         skipSaveButton.gameObject.SetActive(false);
-        Place((RectTransform)group, Vector2.zero, new Vector2(740, 330));
-        Place((RectTransform)window.Find("BottomButtons"), new Vector2(0, -300), new Vector2(460, 50));
+        if (!useProfilePrefabLayout)
+        {
+            Place((RectTransform)group, Vector2.zero, new Vector2(740, 330));
+            Place((RectTransform)window.Find("BottomButtons"), new Vector2(0, -300), new Vector2(460, 50));
+        }
         foreach (Button button in new[] { confirmButton, backButton })
         {
             var layout = button.gameObject.GetComponent<LayoutElement>() ?? button.gameObject.AddComponent<LayoutElement>();
-            layout.preferredWidth = 200;
-            layout.preferredHeight = 50;
+            var buttonRect = (RectTransform)button.transform;
+            layout.preferredWidth = useProfilePrefabLayout ? buttonRect.sizeDelta.x : 200;
+            layout.preferredHeight = useProfilePrefabLayout ? buttonRect.sizeDelta.y : 50;
         }
         for (int i = 0; i < 3; i++)
         {
@@ -552,7 +573,19 @@ public sealed class SaveSlotWindow : MonoBehaviour
             labels[i].raycastTarget = false;
 
         }
-        notice = CloneText(heading, window, "Notice", new Vector2(0, -220), new Vector2(1050, 80), 24);
+        Transform prefabNotice = window.Find("Notice");
+        if (prefabNotice != null)
+        {
+            notice = prefabNotice.GetComponent<TMP_Text>();
+            if (notice == null)
+                throw new InvalidOperationException("ProfileSaveConfirmation/Window/Notice needs a TMP_Text component.");
+            notice.text = "";
+        }
+        else
+        {
+            notice = CloneText(heading, window, "Notice",
+                new Vector2(0, -220), new Vector2(1050, 80), 24);
+        }
         BuildConfirmation(window);
         panel.SetActive(false);
     }
@@ -571,21 +604,29 @@ public sealed class SaveSlotWindow : MonoBehaviour
 
     private void BuildConfirmation(Transform parent)
     {
-        confirmation = new GameObject("Confirmation", typeof(RectTransform), typeof(Image));
-        confirmation.transform.SetParent(parent, false);
-        var rect = (RectTransform)confirmation.transform;
-        rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one;
-        rect.offsetMin = rect.offsetMax = Vector2.zero;
-        confirmation.GetComponent<Image>().color = new Color(0, 0, 0, 0.65f);
-        var card = new GameObject("Card", typeof(RectTransform), typeof(Image));
-        card.transform.SetParent(confirmation.transform, false);
-        Place((RectTransform)card.transform, Vector2.zero, new Vector2(900, 320));
-        card.GetComponent<Image>().color = new Color(0.95f, 0.95f, 0.95f, 1);
-        confirmationText = CloneText(heading, card.transform, "Message", new Vector2(0, 55), new Vector2(820, 160), 30);
-        yesButton = CloneButton(confirmButton, card.transform, "Yes", "확인", AcceptConfirmation);
-        noButton = CloneButton(backButton, card.transform, "No", "취소", CancelConfirmation);
-        Place((RectTransform)yesButton.transform, new Vector2(-140, -100), new Vector2(220, 50));
-        Place((RectTransform)noButton.transform, new Vector2(140, -100), new Vector2(220, 50));
+        GameObject prefab = Resources.Load<GameObject>("SaveConfirmationDialog");
+        if (prefab == null)
+            throw new InvalidOperationException("Resources/SaveConfirmationDialog.prefab is missing.");
+
+        confirmation = Instantiate(prefab, parent);
+        confirmation.name = "Confirmation";
+        Transform dialogWindow = confirmation.transform.Find("Window");
+        if (dialogWindow == null)
+            throw new InvalidOperationException("SaveConfirmationDialog/Window is missing.");
+        Transform slots = dialogWindow.Find("SaveSlotGroup");
+        if (slots != null) slots.gameObject.SetActive(false);
+
+        Transform message = confirmation.transform.Find("title");
+        confirmationText = message != null ? message.GetComponent<TMP_Text>() : null;
+        if (confirmationText == null)
+            throw new InvalidOperationException("SaveConfirmationDialog/title needs a TMP_Text component.");
+
+        yesButton = FindButton(dialogWindow, "BottomButtons/Btn_ResetKeyboard", "BottomButtons/Btn_Y");
+        noButton = FindButton(dialogWindow, "BottomButtons/Btn_Back", "BottomButtons/Btn_N");
+        yesButton.onClick = new Button.ButtonClickedEvent();
+        yesButton.onClick.AddListener(AcceptConfirmation);
+        noButton.onClick = new Button.ButtonClickedEvent();
+        noButton.onClick.AddListener(CancelConfirmation);
         confirmation.SetActive(false);
     }
 
@@ -598,6 +639,19 @@ public sealed class SaveSlotWindow : MonoBehaviour
         button.GetComponentInChildren<TMP_Text>().text = text;
         button.interactable = true;
         return button;
+    }
+
+    private static Button FindButton(Transform root, params string[] paths)
+    {
+        foreach (string path in paths)
+        {
+            Transform candidate = root.Find(path);
+            if (candidate != null && candidate.TryGetComponent(out Button button))
+                return button;
+        }
+
+        throw new InvalidOperationException(
+            $"Save window button not found. Expected one of: {string.Join(", ", paths)}");
     }
 
     private static TMP_Text CloneText(TMP_Text template, Transform parent, string name, Vector2 position, Vector2 size, int fontSize)
@@ -623,6 +677,9 @@ public sealed class SaveSlotWindow : MonoBehaviour
 
     private void ApplyLayout(bool compact)
     {
+        // The dedicated profile confirmation prefab owns its visual layout so it
+        // can be edited in Prefab Mode without runtime sizing/color overrides.
+        if (panelResource == "ProfileSaveConfirmation") return;
         if (compact) Place(windowRect, Vector2.zero, new Vector2(760, 280));
         else
         {

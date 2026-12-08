@@ -15,7 +15,8 @@ public class TutorialManager : MonoBehaviour
 
     // 튜토리얼 동안 플레이어 키 입력/공격/태블릿을 막기 위한 값들
     public static bool InputLocked => Instance != null && Instance.scriptedLock;
-    public static bool BlocksMenu => Instance != null && Instance.townActive;
+    public static bool BlocksMenu =>
+        Instance != null && Instance.runTutorial && !completed && Instance.townActive;
 
     // 한 번 끝난 튜토리얼은 사무실로 다시 돌아와도 반복하지 않음
     private static bool completed;
@@ -43,6 +44,8 @@ public class TutorialManager : MonoBehaviour
     public RectTransform keyGuideRows;
     public GameObject keyGuideRowTemplate; // 자식: Keys(키캡이 들어갈 곳), Label
     public GameObject keyCapTemplate;      // 자식: Label
+    public GameObject keyGuideRowPrefab;
+    public GameObject keyCapPrefab;
     public Button keyGuideConfirmButton;
 
     [Header("Tutorial slides")]
@@ -178,7 +181,12 @@ public class TutorialManager : MonoBehaviour
         if (Instance != this) return;
         if (saveStateRestored) return;
         if (SaveLoadRequest.HasPending) return;
-        if (!runTutorial || completed) { phase = Phase.Done; return; }
+        if (!runTutorial || completed)
+        {
+            townActive = false;
+            phase = Phase.Done;
+            return;
+        }
         if (SceneManager.GetActiveScene().name == townSceneName) StartCoroutine(RunTown());
     }
 
@@ -353,14 +361,16 @@ public class TutorialManager : MonoBehaviour
         // 대사를 읽는 동안 플레이어가 이미 '의뢰 접수' 화면을 열었다면 클릭 안내는 건너뜀
         if (pcBoard != null && !pcRequestTabOpened)
         {
-            yield return Say(Boss, "'의뢰 접수'를 클릭하게.", false);
+            yield return Say(Boss, "'의뢰 접수'를 클릭하게.", true);
+            CloseDialogue(); // 대화창이 PC 버튼 클릭을 가리지 않도록 숨김
             while (!pcRequestTabOpened) yield return null;
         }
 
         yield return Say(Boss, "이 창에서는 어떤 의뢰를 받을지 선택할 수 있네. 의뢰에 대한 자세한 정보도 함께 확인할 수 있지.");
-        yield return Say(Boss, "자, 우선 의뢰를 접수해보게나.", false);
+        yield return Say(Boss, "자, 우선 의뢰를 접수해보게나.", true);
+        CloseDialogue(); // 접수 버튼을 누를 수 있도록 안내 대사를 닫음
 
-        // 이제 접수 버튼을 보여주고 접수할 때까지 기다림. 이미 접수된 상태면 기다리지 않음
+        // 접수 버튼은 안내가 끝난 뒤에만 보이고, 실제 접수 또는 이미 진행 중인 상태까지 기다림
         if (pcBoard != null)
         {
             pcBoard.SetAcceptAllowed(true);
@@ -642,20 +652,22 @@ public class TutorialManager : MonoBehaviour
             keyGuideTitle.gameObject.SetActive(!string.IsNullOrEmpty(title));
         }
 
+        GameObject rowSource = keyGuideRowPrefab != null ? keyGuideRowPrefab : keyGuideRowTemplate;
+        GameObject keyCapSource = keyCapPrefab != null ? keyCapPrefab : keyCapTemplate;
         foreach (var r in rows)
         {
-            var row = Instantiate(keyGuideRowTemplate, keyGuideRows);
+            var row = Instantiate(rowSource, keyGuideRows);
             row.SetActive(true);
 
             var keysParent = row.transform.Find("Keys");
             var label = row.transform.Find("Label");
             if (label != null) label.GetComponent<TMP_Text>().text = r.label;
 
-            if (keysParent != null && keyCapTemplate != null)
+            if (keysParent != null && keyCapSource != null)
             {
                 foreach (var k in r.keys)
                 {
-                    var cap = Instantiate(keyCapTemplate, keysParent);
+                    var cap = Instantiate(keyCapSource, keysParent);
                     cap.SetActive(true);
                     var capLabel = cap.transform.Find("Label");
                     if (capLabel != null) capLabel.GetComponent<TMP_Text>().text = k;

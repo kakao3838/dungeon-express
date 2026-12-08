@@ -16,8 +16,10 @@ MonoBehaviour:
   itemId: glass_bottle
   itemType: 4
   sensitivity: 1
-  icon: {fileID: 10913, guid: 0000000000000000f000000000000000, type: 0}
-  description: 
+  icon: {fileID: -8663942191058614563, guid: 7932129721b3d9348b2a44c46a20a3d0, type: 3}
+  description: "\uC561\uCCB4\uB97C \uB2F4\uC744 \uC218 \uC788\uB294 \uC720\uB9AC\uB85C
+    \uB41C \uBCD1. \uCDA9\uACA9\uC5D0 \uC27D\uAC8C \uAE68\uC9C0\uB2C8 \uC8FC\uC758\uD574\uC57C
+    \uD55C\uB2E4."
   quality: 0
   isLocked: 0
   rarity: 0

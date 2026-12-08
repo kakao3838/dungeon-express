@@ -10,7 +10,8 @@ public class HeartsUI : MonoBehaviour
     public Transform heartsContainer; // Horizontal Layout Group이 붙은 부모 오브젝트
 
     [Header("스프라이트 (나중에 실제 하트 이미지가 생기면 여기만 교체하세요)")]
-    public Sprite fullHeartSprite;  // 비워두면 기본 원형 스프라이트 그대로 사용됩니다
+    public Sprite fullHeartSprite;  // 비워두면 기본 원형 스프라이트 그대로 사용됩니다
+    public Sprite emptyHeartSprite;
 
     private readonly List<Image> heartIcons = new List<Image>();
 
@@ -71,24 +72,21 @@ public class HeartsUI : MonoBehaviour
 
     void UpdateDisplay(int current, int max)
     {
-        // 최대 체력이 바뀐 경우(장비로 하트 늘어남 등) 아이콘 다시 생성
+        if (heartsContainer == null || heartIconPrefab == null) return;
+
         if (heartIcons.Count != max)
-        {
             BuildHearts(max);
-        }
 
         for (int i = 0; i < heartIcons.Count; i++)
         {
             bool filled = i < current;
+            heartIcons[i].gameObject.SetActive(true);
 
-            // 맞아서 잃은 하트는 아예 사라지게 함
-            heartIcons[i].gameObject.SetActive(filled);
+            Sprite sprite = filled ? fullHeartSprite : emptyHeartSprite;
+            if (sprite != null)
+                heartIcons[i].sprite = sprite;
 
-            if (fullHeartSprite != null)
-            {
-                heartIcons[i].sprite = fullHeartSprite;
-            }
-            heartIcons[i].color = new Color(1f, 0.23f, 0.23f);
+            heartIcons[i].color = Color.white;
         }
     }
 }

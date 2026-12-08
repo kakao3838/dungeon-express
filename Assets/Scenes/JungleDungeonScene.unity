@@ -35358,7 +35358,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1787742996972386454, guid: dbdfc3be3ba937744b01c5439212655f, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -13.86
+      value: -13.98
       objectReference: {fileID: 0}
     - target: {fileID: 1787742996972386454, guid: dbdfc3be3ba937744b01c5439212655f, type: 3}
       propertyPath: m_LocalPosition.z
@@ -70852,11 +70852,19 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 525971327209364725, guid: 9a79742cab3f4ad4fac93b719f9922c2, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 5042353943192130094, guid: 9a79742cab3f4ad4fac93b719f9922c2, type: 3}
       propertyPath: m_Name
       value: PauseMenu
       objectReference: {fileID: 0}
     - target: {fileID: 5042353943192130094, guid: 9a79742cab3f4ad4fac93b719f9922c2, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5418215396167724498, guid: 9a79742cab3f4ad4fac93b719f9922c2, type: 3}
       propertyPath: m_IsActive
       value: 1
       objectReference: {fileID: 0}

@@ -37,6 +37,7 @@ public class SaveData
     // 진행 목록 순서를 유지해야 마지막 의뢰가 추적 대상으로 복원됨.
     public List<string> activeQuestIds = new List<string>();
     public List<string> completedQuestIds = new List<string>();
+    public List<string> pinnedQuestIds = new List<string>();
     public List<string> flags = new List<string>();
 
     // QuestManager가 보관하는 의뢰별 납품 품질 기록

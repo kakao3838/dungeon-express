@@ -2,31 +2,36 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// 태블릿 메뉴 '지도' 탭. 전체 지도와 상세 지도(구역)를 오가며 보여줍니다.
 public class MapPanelController : MonoBehaviour
 {
+    [Header("Map Data")]
+    public MapData mapDataAsset;
     public MapViewer viewer;
     public TMP_Text areaTitle;
-    public GameObject enlargeButton; // 전체 지도에서 보이는 [확대]
-    public GameObject shrinkButton;  // 상세 지도에서 보이는 [축소]
+    public GameObject enlargeButton;
+    public GameObject shrinkButton;
     public GameObject noDataText;
+    public GameObject pinAddButton;
 
     private const string DataResourcePath = "MapData";
-
     private MapData data;
     private bool inDetail;
-    private int areaIndex; // 지금은 항상 첫 번째 구역 (구역 선택은 나중에)
+    private int areaIndex;
+
+    public bool IsInDetail => inDetail;
+    public string CurrentMapId => inDetail && data != null && data.areas != null &&
+        areaIndex >= 0 && areaIndex < data.areas.Length && data.areas[areaIndex] != null
+        ? data.areas[areaIndex].areaName : string.Empty;
 
     void OnEnable()
     {
-        data = Resources.Load<MapData>(DataResourcePath);
+        data = mapDataAsset != null ? mapDataAsset : Resources.Load<MapData>(DataResourcePath);
         areaIndex = 0;
         ShowOverview();
     }
 
     void Update()
     {
-        // 상세 지도에서 Esc: 태블릿을 닫지 않고 전체 지도로 한 단계 돌아감
         var keyboard = Keyboard.current;
         if (inDetail && keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
         {
@@ -35,38 +40,58 @@ public class MapPanelController : MonoBehaviour
         }
     }
 
-    // [축소] 버튼, 탭을 열 때
     public void ShowOverview()
     {
         inDetail = false;
         bool hasImage = data != null && data.overviewMap != null;
-        bool hasArea = data != null && data.areas != null && data.areas.Length > 0;
+        MapAreaData currentArea = data != null && data.areas != null &&
+            areaIndex >= 0 && areaIndex < data.areas.Length
+            ? data.areas[areaIndex] : null;
+        bool hasArea = currentArea != null;
 
-        noDataText.SetActive(!hasImage);
-        viewer.gameObject.SetActive(hasImage);
-        areaTitle.gameObject.SetActive(false);
-        enlargeButton.SetActive(hasImage && hasArea);
-        shrinkButton.SetActive(false);
-
-        if (hasImage) viewer.SetMap(data.overviewMap, false);
+        if (noDataText != null) noDataText.SetActive(!hasImage);
+        if (viewer != null) viewer.gameObject.SetActive(hasImage);
+        if (areaTitle != null)
+        {
+            areaTitle.text = hasArea ? currentArea.areaName : string.Empty;
+            areaTitle.gameObject.SetActive(hasArea);
+        }
+        if (enlargeButton != null) enlargeButton.SetActive(hasImage && hasArea);
+        if (shrinkButton != null) shrinkButton.SetActive(false);
+        if (pinAddButton != null) pinAddButton.SetActive(false);
+        MapPinFlowUI pinFlow = GetComponent<MapPinFlowUI>();
+        if (pinFlow != null && pinFlow.directionPad != null) pinFlow.directionPad.SetActive(false);
+        if (hasImage && viewer != null) viewer.SetMap(data.overviewMap, false);
+        GetComponent<MapPinFlowUI>()?.RefreshMapMarkers();
     }
 
-    // [확대] 버튼
     public void ShowDetail()
     {
-        if (data == null || data.areas == null || areaIndex >= data.areas.Length) return;
+        if (data == null || data.areas == null || areaIndex < 0 || areaIndex >= data.areas.Length) return;
         MapAreaData area = data.areas[areaIndex];
         if (area == null) return;
-
-        // 상세 지도 이미지가 아직 없으면 전체 지도 이미지로 대신 (임시)
-        Sprite sprite = area.detailMap != null ? area.detailMap : data.overviewMap;
-        if (sprite == null) return;
+        if (area.detailMap == null)
+        {
+            Debug.LogError("Detail map sprite is missing for map area: " + area.areaName, this);
+            return;
+        }
 
         inDetail = true;
-        areaTitle.text = area.areaName;
-        areaTitle.gameObject.SetActive(true);
-        enlargeButton.SetActive(false);
-        shrinkButton.SetActive(true);
-        viewer.SetMap(sprite, true);
+        if (areaTitle != null)
+        {
+            areaTitle.text = area.areaName;
+            areaTitle.gameObject.SetActive(true);
+        }
+        if (enlargeButton != null) enlargeButton.SetActive(false);
+        if (shrinkButton != null) shrinkButton.SetActive(true);
+        if (pinAddButton != null) pinAddButton.SetActive(true);
+        MapPinFlowUI pinFlow = GetComponent<MapPinFlowUI>();
+        if (pinFlow != null && pinFlow.directionPad != null) pinFlow.directionPad.SetActive(true);
+        if (viewer != null)
+        {
+            viewer.gameObject.SetActive(true);
+            viewer.SetMap(area.detailMap, true);
+        }
+        GetComponent<MapPinFlowUI>()?.RefreshMapMarkers();
     }
 }
