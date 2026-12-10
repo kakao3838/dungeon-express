@@ -36,7 +36,7 @@ public class TitleMenu : MonoBehaviour
     {
         mainMenuPanel.SetActive(false);
         settingsPanel.SetActive(false);
-        try { SaveSlotWindow.OpenLoad(OpenMainMenu, continuePanel); }
+        try { SaveSlotWindow.OpenLoad(OpenMainMenu, null, "TitleProfileSelectionPanel"); }
         catch (System.Exception e)
         {
             Debug.LogException(e);
@@ -46,9 +46,9 @@ public class TitleMenu : MonoBehaviour
 
     public void OpenSettings()
     {
-        mainMenuPanel.SetActive(false);
-        continuePanel.SetActive(false);
-        settingsPanel.SetActive(true);
+        if (mainMenuPanel != null) mainMenuPanel.SetActive(false);
+        if (continuePanel != null) continuePanel.SetActive(false);
+        if (settingsPanel != null) settingsPanel.SetActive(true);
 
         OpenSettingsHome();
     }
@@ -101,7 +101,7 @@ public class TitleMenu : MonoBehaviour
         // 메인 메뉴를 켜 둔 채로 열면, 불러오기를 한 번 연 뒤에는 창이 메인 메뉴 뒤에 깔려 눌리지 않았음
         mainMenuPanel.SetActive(false);
         settingsPanel.SetActive(false);
-        try { SaveSlotWindow.OpenNewGame(StartNewGame, OpenMainMenu, continuePanel); }
+        try { SaveSlotWindow.OpenNewGame(StartNewGame, OpenMainMenu, null, "TitleProfileSelectionPanel"); }
         catch (System.Exception e)
         {
             Debug.LogException(e);

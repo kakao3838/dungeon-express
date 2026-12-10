@@ -53,14 +53,16 @@ public sealed class SaveSlotWindow : MonoBehaviour
         window.ConfigureCurrentProfileSave();
         return window;
     }
-    public static SaveSlotWindow OpenLoad(Action closed = null, GameObject hostPanel = null) => Open(false, closed, hostPanel);
+    public static SaveSlotWindow OpenLoad(Action closed = null, GameObject hostPanel = null,
+        string prefabResource = "SaveSlotPanel") => Open(false, closed, hostPanel, prefabResource);
 
     // New games can only be created in an empty profile. Existing profiles remain available to Continue.
     // hostPanel: 타이틀처럼 슬롯 창 틀을 씬에 직접 둔 경우 그 패널을 씀 (불러오기와 같은 창)
-    public static SaveSlotWindow OpenNewGame(Action<int> selected, Action closed = null, GameObject hostPanel = null)
+    public static SaveSlotWindow OpenNewGame(Action<int> selected, Action closed = null, GameObject hostPanel = null,
+        string prefabResource = "SaveSlotPanel")
     {
         if (selected == null) throw new ArgumentNullException(nameof(selected));
-        SaveSlotWindow window = Open(false, closed, hostPanel);
+        SaveSlotWindow window = Open(false, closed, hostPanel, prefabResource);
         window.newGameMode = true;
         window.saveMode = true;
         window.newGameSelected = selected;
@@ -137,20 +139,29 @@ public sealed class SaveSlotWindow : MonoBehaviour
             scaler.matchWidthOrHeight = 0.5f;
         }
 
-        // The title already has an editable ContinuePanel shell. Bind the slot
-        // controller to that hierarchy instead of creating a second visible UI.
-        // Other callers keep using the shared Resources prefab.
         if (instance.IsOpen) return instance;
 
-        if (hostPanel != null && instance.panel != hostPanel)
+        if (hostPanel != null)
         {
-            if (instance.panel != null) Destroy(instance.panel);
-            instance.panelResource = null;
-            instance.Build(hostPanel);
+            if (instance.panel != hostPanel)
+            {
+                // Only destroy panels owned by this persistent window. A host
+                // panel belongs to its scene and must remain available to TitleMenu.
+                if (instance.panel != null && instance.panel.transform.parent == instance.transform)
+                    Destroy(instance.panel);
+                else if (instance.panel != null)
+                    instance.panel.SetActive(false);
+                instance.Build(hostPanel);
+            }
+            instance.panelResource = "HostPanel";
         }
         else if (instance.panel == null || instance.panelResource != prefabResource)
         {
-            if (instance.panel != null) Destroy(instance.panel);
+            if (instance.panel != null)
+            {
+                if (instance.panel.transform.parent == instance.transform) Destroy(instance.panel);
+                else instance.panel.SetActive(false);
+            }
             GameObject prefab = Resources.Load<GameObject>(prefabResource);
             if (prefab == null) throw new InvalidOperationException("Resources/" + prefabResource + " is missing.");
             instance.panelResource = prefabResource;

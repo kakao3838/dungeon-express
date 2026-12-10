@@ -1,22 +1,19 @@
 fileFormatVersion: 2
-guid: e2b8c35b02ae0d9408b87b50e1a5750e
+guid: 73181177b5d709f4cb9fdd6eb2b04092
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 8431077267506978619
-    second: Leon_0
+      213: -3575633504208779060
+    second: Leon 1_0
   - first:
-      213: 6741034306979122626
-    second: Leon_1
+      213: 1504519296647705917
+    second: Leon 1_1
   - first:
-      213: 6456675997983658050
-    second: Leon_2
+      213: 6247230861199701096
+    second: Leon 1_2
   - first:
-      213: 4012250435051436165
-    second: Leon_3
-  - first:
-      213: 1046305725753302882
-    second: Leon_4
+      213: 7534061491422369130
+    second: Leon 1_3
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -125,13 +122,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Leon_0
+      name: Leon 1_0
       rect:
         serializedVersion: 2
         x: 471
-        y: 1954
-        width: 7
-        height: 8
+        y: 1955
+        width: 6
+        height: 7
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -140,19 +137,19 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: b3fdf93ea14310570800000000000000
-      internalID: 8431077267506978619
+      spriteID: cc886aeb54cc06ec0800000000000000
+      internalID: -3575633504208779060
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Leon_1
+      name: Leon 1_1
       rect:
         serializedVersion: 2
         x: 904
         y: 282
-        width: 783
+        width: 830
         height: 1831
       alignment: 0
       pivot: {x: 0, y: 0}
@@ -162,20 +159,20 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 2cd46369cf6fc8d50800000000000000
-      internalID: 6741034306979122626
+      spriteID: d35386a345021e410800000000000000
+      internalID: 1504519296647705917
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Leon_2
+      name: Leon 1_2
       rect:
         serializedVersion: 2
-        x: 1937
-        y: 1308
-        width: 13
-        height: 14
+        x: 1939
+        y: 1309
+        width: 9
+        height: 11
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -184,36 +181,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 2405b997c98ba9950800000000000000
-      internalID: 6456675997983658050
+      spriteID: 8647aa77e5f92b650800000000000000
+      internalID: 6247230861199701096
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Leon_3
-      rect:
-        serializedVersion: 2
-        x: 1728
-        y: 1167
-        width: 50
-        height: 63
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 588b52b43806ea730800000000000000
-      internalID: 4012250435051436165
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Leon_4
+      name: Leon 1_3
       rect:
         serializedVersion: 2
         x: 1911
@@ -228,8 +203,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 26f9bf59389358e00800000000000000
-      internalID: 1046305725753302882
+      spriteID: a651e20620d5e8860800000000000000
+      internalID: 7534061491422369130
       vertices: []
       indices: 
       edges: []
@@ -248,11 +223,10 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      Leon_0: 8431077267506978619
-      Leon_1: 6741034306979122626
-      Leon_2: 6456675997983658050
-      Leon_3: 4012250435051436165
-      Leon_4: 1046305725753302882
+      Leon 1_0: -3575633504208779060
+      Leon 1_1: 1504519296647705917
+      Leon 1_2: 6247230861199701096
+      Leon 1_3: 7534061491422369130
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
