@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Tilemaps;
 using System.Collections.Generic;
 
 [RequireComponent(typeof(Rigidbody2D))]
@@ -12,6 +13,7 @@ public sealed class PlayerVineClimb : MonoBehaviour
     [SerializeField] private float regrabDelay = 0.3f;
     [SerializeField] private float topExitReach = 0.8f;
     [SerializeField] private float horizontalExitReach = 0.8f;
+    [SerializeField] private float blockedClimbClearance = 0.15f;
     [SerializeField] private float topEntrySearchDepth = 5f;
     [SerializeField] private float topEntryHorizontalReach = 0.6f;
 
@@ -107,12 +109,13 @@ public sealed class PlayerVineClimb : MonoBehaviour
             return;
         }
 
+        bool blockedAbove = verticalInput > 0f && IsBlockedAbove();
         if (verticalInput > 0f)
         {
             bool nearVineTop = bodyCollider != null &&
                 bodyCollider.bounds.max.y >= currentVine.Bounds.max.y - topExitReach;
             if (currentVine.CanExitAtTop &&
-                (nearVineTop || IsBlockedAbove()) && TryExitOntoPlatform()) return;
+                (nearVineTop || blockedAbove) && TryExitOntoPlatform()) return;
         }
 
         if (isEnteringVineFromTop)
@@ -151,6 +154,10 @@ public sealed class PlayerVineClimb : MonoBehaviour
         );
 
         float verticalSpeed = verticalInput * climbSpeed;
+        // If exiting is unsafe (for example, the target overlaps stacked ground
+        // tiles), hold below the overhead ground instead of climbing into it.
+        if (verticalSpeed > 0f && blockedAbove)
+            verticalSpeed = 0f;
         if (verticalSpeed > 0f)
             verticalSpeed = Mathf.Min(verticalSpeed,
                 Mathf.Max(0f, currentVine.Bounds.max.y - GripY) / Time.fixedDeltaTime);
@@ -230,6 +237,12 @@ public sealed class PlayerVineClimb : MonoBehaviour
                         !Physics2D.GetIgnoreCollision(bodyCollider, obstacle)) { blocked = true; break; }
                 }
                 if (blocked) continue;
+                // Ground along the vine can be temporarily ignored by Physics2D. Before
+                // restoring those collisions, reject destinations embedded in two or
+                // more ground tiles so the player cannot be snapped into a tile stack.
+                if (HasMultipleGroundTilesAt(targetCenter, (Vector2)body.size * 0.98f))
+                    continue;
+
                 // Preserve the body's offset from its root and place its feet on the surface.
                 rb.position += targetCenter - (Vector2)body.center;
                 StopClimbing(false);
@@ -242,6 +255,92 @@ public sealed class PlayerVineClimb : MonoBehaviour
         return false;
     }
 
+    private bool HasMultipleGroundTilesAt(Vector2 center, Vector2 size)
+    {
+        if (playerController == null) return false;
+
+        Bounds destination = new Bounds(center, size);
+        int groundCount = 0;
+        var countedTilemaps = new HashSet<Tilemap>();
+
+        foreach (Collider2D ground in Physics2D.OverlapBoxAll(center, size, 0f))
+        {
+            if (ground == null || ground.isTrigger || ground.attachedRigidbody == rb ||
+                (playerController.groundLayer.value & (1 << ground.gameObject.layer)) == 0)
+                continue;
+
+            TilemapCollider2D tilemapCollider = ground.GetComponent<TilemapCollider2D>();
+            if (tilemapCollider == null)
+                tilemapCollider = ground.GetComponentInParent<TilemapCollider2D>();
+
+            Tilemap tilemap = tilemapCollider != null
+                ? tilemapCollider.GetComponent<Tilemap>() ?? tilemapCollider.GetComponentInParent<Tilemap>()
+                : null;
+
+            if (tilemap == null)
+            {
+                // Non-tilemap ground colliders each count as one ground piece.
+                groundCount++;
+            }
+            else if (countedTilemaps.Add(tilemap))
+            {
+                groundCount += CountOverlappingGroundTiles(tilemap, destination, 2 - groundCount);
+            }
+
+            if (groundCount >= 2) return true;
+        }
+
+        return false;
+    }
+
+    private static int CountOverlappingGroundTiles(Tilemap tilemap, Bounds destination, int limit)
+    {
+        if (tilemap == null || limit <= 0) return 0;
+
+        Vector3Int min = tilemap.WorldToCell(destination.min);
+        Vector3Int max = tilemap.WorldToCell(destination.max);
+        int count = 0;
+
+        // Expand one cell to cover rotated/scaled grid boundaries, then use world
+        // bounds to count only tiles that actually overlap the candidate body.
+        for (int x = min.x - 1; x <= max.x + 1; x++)
+        for (int y = min.y - 1; y <= max.y + 1; y++)
+        {
+            int zMin = Mathf.Min(min.z, max.z) - 1;
+            int zMax = Mathf.Max(min.z, max.z) + 1;
+            for (int z = zMin; z <= zMax; z++)
+            {
+                Vector3Int cell = new Vector3Int(x, y, z);
+                if (!tilemap.HasTile(cell) || tilemap.GetColliderType(cell) == Tile.ColliderType.None)
+                    continue;
+
+                Bounds tileBounds = GetTileWorldBounds(tilemap, cell);
+                const float epsilon = 0.01f;
+                if (destination.min.x < tileBounds.max.x - epsilon &&
+                    destination.max.x > tileBounds.min.x + epsilon &&
+                    destination.min.y < tileBounds.max.y - epsilon &&
+                    destination.max.y > tileBounds.min.y + epsilon)
+                {
+                    count++;
+                    if (count >= limit) return count;
+                }
+            }
+        }
+
+        return count;
+    }
+
+    private static Bounds GetTileWorldBounds(Tilemap tilemap, Vector3Int cell)
+    {
+        Vector3 p0 = tilemap.CellToWorld(cell);
+        Vector3 px = tilemap.CellToWorld(cell + Vector3Int.right);
+        Vector3 py = tilemap.CellToWorld(cell + Vector3Int.up);
+        Vector3 pxy = tilemap.CellToWorld(cell + Vector3Int.right + Vector3Int.up);
+        Vector3 min = Vector3.Min(Vector3.Min(p0, px), Vector3.Min(py, pxy));
+        Vector3 max = Vector3.Max(Vector3.Max(p0, px), Vector3.Max(py, pxy));
+        return new Bounds((min + max) * 0.5f, max - min);
+    }
+
     private bool IsBlockedAbove()
     {
         if (bodyCollider == null || playerController == null) return false;
@@ -249,7 +348,8 @@ public sealed class PlayerVineClimb : MonoBehaviour
         var filter = new ContactFilter2D();
         filter.SetLayerMask(playerController.groundLayer);
         filter.useTriggers = false;
-        int hitCount = bodyCollider.Cast(Vector2.up, filter, climbObstructionHits, 0.08f);
+        int hitCount = bodyCollider.Cast(Vector2.up, filter, climbObstructionHits,
+            Mathf.Max(0.08f, blockedClimbClearance));
         for (int i = 0; i < hitCount; i++)
         {
             RaycastHit2D hit = climbObstructionHits[i];
