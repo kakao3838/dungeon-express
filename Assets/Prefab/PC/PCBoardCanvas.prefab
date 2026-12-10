@@ -3349,7 +3349,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 68, y: -589}
+  m_AnchoredPosition: {x: 90, y: -665}
   m_SizeDelta: {x: 270, y: 76}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &3369808697011050462
@@ -3380,8 +3380,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uC758\uB8B0\uB97C \uC811\uC218\uD560 \uAC00\uBC29\uC774 \uBD80\uC871\uD560
-    \uB54C \uB728\uB294 \uBB38\uAD6C"
+  m_text: "\uAC00\uBC29 \uACF5\uAC04\uC774 \uBD80\uC871\uD569\uB2C8\uB2E4.\n(n\uCE78
+    \uB354 \uD544\uC694)"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: a768e82a414fc954aad41b461ed6c75e, type: 2}
   m_sharedMaterial: {fileID: -1925104983062013239, guid: a768e82a414fc954aad41b461ed6c75e, type: 2}
@@ -5080,7 +5080,7 @@ RectTransform:
   m_GameObject: {fileID: 5241076544605675175}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0, y: 0, z: 0}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 3295126023226693499}
@@ -8525,7 +8525,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &3295126023226693499
 RectTransform:
   m_ObjectHideFlags: 0
