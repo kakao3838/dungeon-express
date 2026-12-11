@@ -6,7 +6,7 @@ using UnityEngine.UI;
 // 지도 이미지를 보여주고 확대/이동하는 뷰어. (Viewport 오브젝트에 붙임)
 //  Viewport(이 스크립트 + RectMask2D) > Content(확대/이동되는 부분) > 지도 이미지
 // 조작: 마우스 휠 = 확대/축소, 드래그 또는 WASD/방향키 = 이동
-public class MapViewer : MonoBehaviour, IDragHandler, IScrollHandler
+public class MapViewer : MonoBehaviour, IDragHandler
 {
     public RectTransform viewport;
     public RectTransform content;
@@ -20,6 +20,10 @@ public class MapViewer : MonoBehaviour, IDragHandler, IScrollHandler
 
     private float zoom = 1f; // 1 = 처음 크기
     private Canvas rootCanvas;
+    public bool PointerDragging { get; private set; }
+    private bool pointerStartedInMap;
+    private Vector2 pointerStart;
+    private Vector2 previousPointer;
     public float detailOverscan = 1.35f;
 
     private float ScaleFactor
@@ -51,6 +55,8 @@ public class MapViewer : MonoBehaviour, IDragHandler, IScrollHandler
 
     void Update()
     {
+        HandleMouseWheel();
+        HandlePinModeDrag();
         var keyboard = Keyboard.current;
         if (keyboard == null || !keyPanEnabled) return;
 
@@ -64,6 +70,21 @@ public class MapViewer : MonoBehaviour, IDragHandler, IScrollHandler
         // Move the map in the same direction as the pressed key.
         // 태블릿이 열려 있으면 Time.timeScale이 0이라서 unscaledDeltaTime을 써야 움직임
         PanBy(dir * keyPanSpeed * Time.unscaledDeltaTime);
+    }
+
+    public void KeepPointVisible(Vector3 worldPoint)
+    {
+        if (viewport == null || content == null) return;
+        Vector2 point = viewport.InverseTransformPoint(worldPoint);
+        Rect bounds = viewport.rect;
+        const float margin = 24f;
+        Vector2 clamped = new Vector2(
+            Mathf.Clamp(point.x, bounds.xMin + margin, bounds.xMax - margin),
+            Mathf.Clamp(point.y, bounds.yMin + margin, bounds.yMax - margin));
+        Vector3 shift = viewport.TransformVector(clamped - point);
+        Vector3 localShift = content.parent.InverseTransformVector(shift);
+        content.anchoredPosition += new Vector2(localShift.x, localShift.y);
+        ApplyView();
     }
 
     public void PanBy(Vector2 offset)
@@ -94,15 +115,48 @@ public class MapViewer : MonoBehaviour, IDragHandler, IScrollHandler
 
     public void OnDrag(PointerEventData e)
     {
-        if (e.button != PointerEventData.InputButton.Left) return;
+        if (!keyPanEnabled || e.button != PointerEventData.InputButton.Left) return;
         // Dragging follows the pointer, unlike keyboard/pad view navigation.
         PanBy(-e.delta / ScaleFactor);
     }
 
-    public void OnScroll(PointerEventData e)
+    private void HandlePinModeDrag()
     {
-        if (e.scrollDelta.y == 0f) return;
-        ZoomAt(e.scrollDelta.y > 0f ? wheelStep : 1f / wheelStep, e.position);
+        var mouse = Mouse.current;
+        if (keyPanEnabled || mouse == null || viewport == null)
+        {
+            pointerStartedInMap = false;
+            PointerDragging = false;
+            return;
+        }
+        Vector2 pointer = mouse.position.ReadValue();
+        if (mouse.leftButton.wasPressedThisFrame)
+        {
+            pointerStartedInMap = RectTransformUtility.RectangleContainsScreenPoint(viewport, pointer, null);
+            pointerStart = previousPointer = pointer;
+            PointerDragging = false;
+        }
+        if (pointerStartedInMap && mouse.leftButton.isPressed)
+        {
+            if ((pointer - pointerStart).sqrMagnitude > 36f) PointerDragging = true;
+            if (PointerDragging) PanBy(-(pointer - previousPointer) / ScaleFactor);
+            previousPointer = pointer;
+        }
+        if (mouse.leftButton.wasReleasedThisFrame) pointerStartedInMap = false;
+        else if (!mouse.leftButton.isPressed) PointerDragging = false;
+    }
+
+    private void HandleMouseWheel()
+    {
+        var mouse = Mouse.current;
+        if (mouse == null || viewport == null || content == null) return;
+        float scroll = mouse.scroll.ReadValue().y;
+        if (Mathf.Approximately(scroll, 0f)) return;
+        Vector2 pointer = mouse.position.ReadValue();
+        if (!RectTransformUtility.RectangleContainsScreenPoint(viewport, pointer, null)) return;
+
+        // Wheel zoom is independent of keyboard panning and UI raycast targets.
+        ZoomAt(scroll > 0f ? wheelStep : 1f / wheelStep, pointer);
     }
 
     // 마우스 아래의 지도 위 점이 그대로 마우스 아래에 있도록 확대/축소 (Canvas가 Screen Space - Overlay라 카메라는 null)
