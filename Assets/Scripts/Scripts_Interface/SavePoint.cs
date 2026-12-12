@@ -68,8 +68,7 @@ public sealed class SavePoint : MonoBehaviour
         label.text = promptKeyIcon != null ? "\uC800\uC7A5" : "F  \uC800\uC7A5";
         label.fontSize = 3f;
         label.alignment = TextAlignmentOptions.Center;
-        label.color = Color.white;
-        if (promptKeyIcon != null) label.outlineWidth = 0.15f;
+        label.color = Color.black;
         label.rectTransform.sizeDelta = promptKeyIcon != null
             ? new Vector2(1.2f, 0.6f)
             : new Vector2(3f, 0.6f);
@@ -116,6 +115,7 @@ public sealed class SavePoint : MonoBehaviour
         if (!available || keyboard == null || !keyboard.fKey.wasPressedThisFrame) return;
         openedWindow = SaveSlotWindow.OpenSave(() => openedWindow = null, allowEditorTestScene,
             officeSceneName, allowOutsideOffice);
+        if (openedWindow != null) AudioManager.Play(Sfx.Pickup);
         if (prompt != null) prompt.SetActive(false);
     }
 
