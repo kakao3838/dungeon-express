@@ -8,6 +8,33 @@ public class DialogView : MonoBehaviour
     [Header("프리팹: 대화창 데이터 연결")]
     [SerializeField] private TMP_Text speakerText;
     [SerializeField] private TMP_Text bodyText;
+    [SerializeField] private RectTransform speakerBox;
+
+    private void OnEnable()
+    {
+        AlignSpeakerBox();
+    }
+
+    private void OnRectTransformDimensionsChange()
+    {
+        AlignSpeakerBox();
+    }
+
+    private void AlignSpeakerBox()
+    {
+        if (speakerBox == null || !TryGetComponent(out Image background) ||
+            !background.preserveAspect || background.sprite == null) return;
+
+        Rect rect = background.GetPixelAdjustedRect();
+        Vector2 artSize = background.sprite.rect.size;
+        float scale = Mathf.Min(rect.width / artSize.x, rect.height / artSize.y);
+        if (scale <= 0f) return;
+
+        Vector2 inset = (rect.size - artSize * scale) * 0.5f;
+        // The name tab is painted into the 1920 x 371 dialogue frame.
+        speakerBox.anchoredPosition = new Vector2(inset.x + 150f * scale, -inset.y - 85f * scale);
+        speakerBox.sizeDelta = new Vector2(392f, 85f) * scale;
+    }
 
     public static DialogView Install(GameObject panel, TMP_Text oldSpeaker, TMP_Text oldBody,
         UnityAction close, bool keepContent = false, bool advance = false)

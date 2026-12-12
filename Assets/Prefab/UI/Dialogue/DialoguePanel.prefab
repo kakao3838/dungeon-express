@@ -806,3 +806,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DialogView
   speakerText: {fileID: 847822856779618438}
   bodyText: {fileID: 1561456296601670640}
+  speakerBox: {fileID: 1858545562559532492}
