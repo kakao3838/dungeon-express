@@ -25,6 +25,7 @@ public class CameraFollow : MonoBehaviour
     private Camera cam;
     private Transform target;
     private MapArea currentArea;
+    public MapArea CurrentArea => currentArea;
     private PlayerController targetController;
     private bool hasSnappedToTarget;
     private Vector3 followPosition; // 흔들림을 뺀 카메라 위치

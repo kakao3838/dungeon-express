@@ -176,7 +176,7 @@ public class DeathManager : MonoBehaviour
     }
 
     // 세이브 포인트가 있으면 그 옆, 없으면 사무실의 RespawnPoint, 그것도 없으면 문 왼쪽 (튜토리얼에서 돌아올 때 서는 자리)
-    void FindRespawnPosition(PlayerController player, string sceneName, string checkpointId, out Vector3 position)
+    public static void FindRespawnPosition(PlayerController player, string sceneName, string checkpointId, out Vector3 position)
     {
         if (!string.IsNullOrEmpty(checkpointId))
         {
@@ -187,6 +187,16 @@ public class DeathManager : MonoBehaviour
                 return;
             }
             Debug.LogWarning("[DeathManager] 세이브 포인트를 찾지 못해 기본 위치에서 부활합니다: " + sceneName + " / " + checkpointId);
+        }
+
+        if (sceneName == SaveFlowCoordinator.OfficeScene)
+        {
+            SavePoint officePoint = SavePoint.FindCheckpoint(sceneName, "town_savepoint");
+            if (officePoint != null)
+            {
+                position = officePoint.transform.TransformPoint(officePoint.loadSpawnOffset);
+                return;
+            }
         }
 
         var respawn = GameObject.Find("RespawnPoint");
