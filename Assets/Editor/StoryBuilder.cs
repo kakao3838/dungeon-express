@@ -17,7 +17,7 @@ public static class StoryBuilder
     const string QuestDir = "Assets/Data_Quests/";
     const string ItemDir = "Assets/Data_Items/";
     const string CatalogPath = "Assets/Resources/QuestCatalog.asset";
-    const string StoryMapId = "1-3-3"; // 시안의 1-2-2 유적 (2). 레온/영약 우물을 둘 맵 구역 (보물방이 생길 때까지 임시)
+    const string StoryAreaName = "TreasureRoom";
 
     static readonly Color Ink = new Color(0.1f, 0.1f, 0.1f);
     static readonly Color Muted = new Color(0.45f, 0.45f, 0.45f);
@@ -297,12 +297,11 @@ public static class StoryBuilder
         MapArea area = null;
         foreach (var a in Object.FindObjectsByType<MapArea>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
-            var so = new SerializedObject(a);
-            if (so.FindProperty("mapId").stringValue == StoryMapId) { area = a; break; }
+            if (a.gameObject.scene == scene && a.name == StoryAreaName) { area = a; break; }
         }
         if (area == null)
         {
-            EditorUtility.DisplayDialog("스토리 오브젝트 만들기", StoryMapId + " 구역(MapArea)을 찾지 못했습니다.", "확인");
+            EditorUtility.DisplayDialog("스토리 오브젝트 만들기", StoryAreaName + " 구역(MapArea)을 찾지 못했습니다.", "확인");
             return;
         }
 
@@ -326,9 +325,6 @@ public static class StoryBuilder
         area.RecalculateBounds();
         Bounds bounds = area.WorldBounds;
 
-        // 레온과 영약 우물은 시안의 '1-2-2 유적 (보물방)'에 있음: 유적 (1) → 유적 (2) 끝의 보스룸 → 숨겨진 길 → 맨 오른쪽 보물방
-        // 정글 씬에서는 시안의 '유적 (2)'가 '1-3-3'이고, 보스룸/숨겨진 길/보물방은 아직 만들어지지 않았음
-        // 그래서 보물방이 생길 때까지 임시로 이 구역의 가장 오른쪽 평평한 바닥에 둠 (보물방이 만들어지면 씬에서 옮기면 됨)
         float anchorX, floorY;
         bool foundFlat = FindRightmostFlat(bounds, out anchorX, out floorY);
 
@@ -348,7 +344,7 @@ public static class StoryBuilder
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
-        Debug.Log("[StoryBuilder] 완료: " + StoryMapId + " 오른쪽 끝(" + (foundFlat ? "평평한 바닥" : "평평한 곳을 못 찾아 대체 위치") + ")에 레온 (" + leonX + ", " + leonY + "), 영약 우물 (" + wellX + ", " + wellY + ")");
+        Debug.Log("[StoryBuilder] 완료: " + StoryAreaName + " 오른쪽 끝(" + (foundFlat ? "평평한 바닥" : "평평한 곳을 못 찾아 대체 위치") + ")에 레온 (" + leonX + ", " + leonY + "), 영약 우물 (" + wellX + ", " + wellY + ")");
     }
 
     // 예전에 맵 담당의 NPC 자리표시자(NPCs 아래)에 붙였던 레온 상호작용(컴포넌트, 감지 범위, 'F' 안내)을 떼어냄
