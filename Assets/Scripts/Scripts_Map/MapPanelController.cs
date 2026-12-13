@@ -33,9 +33,14 @@ public class MapPanelController : MonoBehaviour
     void Update()
     {
         var keyboard = Keyboard.current;
-        if (inDetail && keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+        if (inDetail && keyboard != null && keyboard.escapeKey.wasPressedThisFrame &&
+            !MenuManager.EscapeConsumed)
         {
-            ShowOverview();
+            MapPinFlowUI pinFlow = GetComponent<MapPinFlowUI>();
+            if (pinFlow != null && pinFlow.HasActiveInteraction)
+                pinFlow.CancelCurrentInteraction();
+            else
+                ShowOverview();
             MenuManager.EscapeConsumed = true;
         }
     }
@@ -43,6 +48,8 @@ public class MapPanelController : MonoBehaviour
     public void ShowOverview()
     {
         inDetail = false;
+        MapPinFlowUI pinFlow = GetComponent<MapPinFlowUI>();
+        pinFlow?.ResetForOverview();
         bool hasImage = data != null && data.overviewMap != null;
         MapAreaData currentArea = data != null && data.areas != null &&
             areaIndex >= 0 && areaIndex < data.areas.Length
@@ -59,7 +66,6 @@ public class MapPanelController : MonoBehaviour
         if (enlargeButton != null) enlargeButton.SetActive(hasImage && hasArea);
         if (shrinkButton != null) shrinkButton.SetActive(false);
         if (pinAddButton != null) pinAddButton.SetActive(false);
-        MapPinFlowUI pinFlow = GetComponent<MapPinFlowUI>();
         if (pinFlow != null && pinFlow.directionPad != null) pinFlow.directionPad.SetActive(false);
         if (hasImage && viewer != null) viewer.SetMap(data.overviewMap, false);
         GetComponent<MapPinFlowUI>()?.RefreshMapMarkers();
@@ -86,12 +92,13 @@ public class MapPanelController : MonoBehaviour
         if (shrinkButton != null) shrinkButton.SetActive(true);
         if (pinAddButton != null) pinAddButton.SetActive(true);
         MapPinFlowUI pinFlow = GetComponent<MapPinFlowUI>();
-        if (pinFlow != null && pinFlow.directionPad != null) pinFlow.directionPad.SetActive(true);
+        if (pinFlow != null && pinFlow.directionPad != null) pinFlow.directionPad.SetActive(false);
         if (viewer != null)
         {
             viewer.gameObject.SetActive(true);
             viewer.SetMap(area.detailMap, true);
         }
-        GetComponent<MapPinFlowUI>()?.RefreshMapMarkers();
+        pinFlow?.ResetForDetail();
+        pinFlow?.RefreshMapMarkers();
     }
 }
