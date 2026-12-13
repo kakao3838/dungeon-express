@@ -11,6 +11,7 @@ using UnityEngine.UI;
 // 씬을 넘어가도 이어지도록 DontDestroyOnLoad 입니다. UI는 Dungeon Express > Build Tutorial 로 TownScene에 만들어집니다.
 public class TutorialManager : MonoBehaviour
 {
+    private const string DungeonEnteredFlag = "tutorial_dungeon_entered";
     public static TutorialManager Instance { get; private set; }
 
     // 튜토리얼 동안 플레이어 키 입력/공격/태블릿을 막기 위한 값들
@@ -77,7 +78,6 @@ public class TutorialManager : MonoBehaviour
     private Phase phase = Phase.Idle;
     private bool townActive;
     private bool scriptedLock;
-    private bool returnToTown;
     private bool doorBusy;
     private bool doorIntroShown;
     private bool dungeonGuideShown;
@@ -122,12 +122,17 @@ public class TutorialManager : MonoBehaviour
         completed = tutorialDone;
         dungeonGuideShown = guideShown;
         townActive = false;
-        returnToTown = false;
         doorBusy = false;
         doorIntroShown = false;
         toastRoutine = null;
         phase = tutorialDone ? Phase.Done : Phase.Idle;
-        if (!tutorialDone && QuestManager.Instance != null && QuestManager.Instance.IsQuestActive(tutorialQuest))
+        if (!tutorialDone && QuestManager.Instance != null &&
+            QuestManager.Instance.HasFlag(DungeonEnteredFlag))
+        {
+            phase = Phase.Dungeon;
+            SubscribeQuestCompleted();
+        }
+        else if (!tutorialDone && QuestManager.Instance != null && QuestManager.Instance.IsQuestActive(tutorialQuest))
         {
             // A save made at the first dungeon door resumes after PC acceptance.
             phase = Phase.AfterPC;
@@ -181,13 +186,28 @@ public class TutorialManager : MonoBehaviour
         if (Instance != this) return;
         if (saveStateRestored) return;
         if (SaveLoadRequest.HasPending) return;
+        var quests = QuestManager.Instance;
+        completed = completed || (quests != null && quests.HasFlag(QuestManager.FlagTutorialDone));
         if (!runTutorial || completed)
         {
             townActive = false;
             phase = Phase.Done;
             return;
         }
-        if (SceneManager.GetActiveScene().name == townSceneName) StartCoroutine(RunTown());
+        if (quests != null && quests.IsQuestCompleted(tutorialQuest))
+        {
+            phase = Phase.Dungeon;
+            StartCoroutine(RunCall());
+        }
+        else if (quests != null && (quests.HasFlag(DungeonEnteredFlag) || quests.IsQuestActive(tutorialQuest)))
+        {
+            phase = Phase.Dungeon;
+            SubscribeQuestCompleted();
+        }
+        else if (SceneManager.GetActiveScene().name == townSceneName)
+        {
+            StartCoroutine(RunTown());
+        }
     }
 
     void BindButtons()
@@ -226,10 +246,14 @@ public class TutorialManager : MonoBehaviour
 
     IEnumerator RunTown()
     {
+        Scene townScene = SceneManager.GetActiveScene();
+        yield return null;
+        if (SceneManager.GetActiveScene() != townScene) yield break;
+
         townActive = true;
         phase = Phase.Intro;
 
-        player = FindFirstObjectByType<PlayerController>();
+        player = FindTutorialPlayer();
         bossGiver = FindFirstObjectByType<QuestGiverTrigger>();
         pc = FindFirstObjectByType<OfficePC>();
         var door = FindFirstObjectByType<DungeonDoorTrigger>();
@@ -247,10 +271,15 @@ public class TutorialManager : MonoBehaviour
         // 문에서 들어와 사장 앞까지 자동으로 걸어감
         PlacePlayerNextToDoor(door.transform);
         yield return null;
+        if (!CanContinueTown(townScene)) yield break;
         LockInput(true);
         float stopX = (bossGiver != null ? bossGiver.transform.position.x : player.transform.position.x - 8f) + stopDistanceFromBoss;
         player.ScriptedMove = -1f;
-        while (player.transform.position.x > stopX) yield return null;
+        while (player.transform.position.x > stopX)
+        {
+            yield return null;
+            if (!CanContinueTown(townScene)) yield break;
+        }
         player.ScriptedMove = 0f;
         yield return new WaitForSeconds(0.3f);
 
@@ -268,11 +297,16 @@ public class TutorialManager : MonoBehaviour
             while (tutorialSlides.IsOpen) yield return null;
         }
 
+        if (!CanContinueTown(townScene)) yield break;
         LockInput(false);
         phase = Phase.WaitMove;
         ShowKeyGuide("", new[] { new KeyRow(new[] { "W", "A", "S", "D" }, "를 눌러 이동할 수 있습니다.") }, false);
         float startX = player.transform.position.x;
-        while (Mathf.Abs(player.transform.position.x - startX) < 1.5f) yield return null;
+        while (Mathf.Abs(player.transform.position.x - startX) < 1.5f)
+        {
+            yield return null;
+            if (!CanContinueTown(townScene)) yield break;
+        }
 
         // PC 상호작용 안내: PC 앞에 있을 때만 F 안내를 띄우고, 멀어지면 다시 이동 안내로 돌아감
         phase = Phase.WaitPC;
@@ -295,6 +329,22 @@ public class TutorialManager : MonoBehaviour
         // PC를 마치면 문으로 안내
         phase = Phase.AfterPC;
         ShowKeyGuide("", new[] { new KeyRow(new[] { "F" }, "문 앞에서 F키를 눌러 던전을 선택할 수 있습니다.") }, false);
+    }
+
+    private static PlayerController FindTutorialPlayer()
+    {
+        return PersistentPlayer.Instance != null
+            ? PersistentPlayer.Instance.GetComponent<PlayerController>()
+            : FindFirstObjectByType<PlayerController>();
+    }
+
+    private bool CanContinueTown(Scene townScene)
+    {
+        if (player != null && SceneManager.GetActiveScene() == townScene) return true;
+        LockInput(false);
+        HideKeyGuide();
+        townActive = false;
+        return false;
     }
 
     void ShowPcGuide(bool nearPC)
@@ -496,6 +546,9 @@ public class TutorialManager : MonoBehaviour
             townActive = false;
             phase = Phase.Dungeon; // 던전에 들어가면 조작 안내가 뜸
         }
+        if (phase == Phase.Dungeon && QuestManager.Instance != null)
+            QuestManager.Instance.SetFlag(DungeonEnteredFlag);
+
         doorBusy = false;
         SceneManager.LoadScene(sceneName);
     }
@@ -510,27 +563,25 @@ public class TutorialManager : MonoBehaviour
 
     void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (phase == Phase.Dungeon && scene.name != townSceneName && !dungeonGuideShown)
+        if (phase == Phase.Dungeon && scene.name == townSceneName)
         {
-            dungeonGuideShown = true; // 죽어서 사무실에 갔다가 다시 들어와도 조작 안내는 처음 한 번만
-            StartCoroutine(RunDungeonGuide());
+            player = FindTutorialPlayer();
+            townActive = false;
+            doorBusy = false;
+            LockInput(false);
         }
-        else if (returnToTown && scene.name == townSceneName)
+        else if (phase == Phase.Dungeon && !dungeonGuideShown)
         {
-            returnToTown = false;
-            // 사무실 씬에 원래 있던 플레이어 사본은 곧 지워지므로, 유지되는 쪽 플레이어를 옮김
-            var p = PersistentPlayer.Instance != null
-                ? PersistentPlayer.Instance.GetComponent<PlayerController>()
-                : FindFirstObjectByType<PlayerController>();
-            var door = FindFirstObjectByType<DungeonDoorTrigger>();
-            if (p != null && door != null) PlaceNextToDoor(p, door.transform);
+            StartCoroutine(RunDungeonGuide(scene));
         }
     }
 
-    IEnumerator RunDungeonGuide()
+    IEnumerator RunDungeonGuide(Scene dungeonScene)
     {
         phase = Phase.Dungeon;
         yield return new WaitForSecondsRealtime(0.6f);
+        if (SceneManager.GetActiveScene() != dungeonScene) yield break;
+        dungeonGuideShown = true;
 
         ShowKeyGuide("조작 안내", new[]
         {
@@ -577,8 +628,7 @@ public class TutorialManager : MonoBehaviour
         {
             yield return Say(Boss, "기다리고 있겠네!");
             CloseDialogue();
-            returnToTown = true;
-            SceneManager.LoadScene(townSceneName);
+            DungeonReturnPortal.ReturnToOffice(townSceneName);
         }
         else
         {

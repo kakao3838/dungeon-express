@@ -35,6 +35,12 @@ public class ParallaxBackground : MonoBehaviour
     public List<Layer> layers = new List<Layer>();
     public string sortingLayerName = "Default";
 
+    [SerializeField] private Sprite areaBackground;
+    [SerializeField] private MapArea[] backgroundAreas;
+
+    private CameraFollow cameraFollow;
+    private SpriteRenderer areaRenderer;
+
     [Header("수동 배치")]
     [Tooltip("켜면 자동 생성 대신 씬에 구워둔(Bake) 자식 오브젝트를 그대로 쓰고 시차 이동만 적용합니다. Scene 뷰에서 직접 옮길 수 있습니다")]
     public bool manualLayout;
@@ -150,6 +156,8 @@ public class ParallaxBackground : MonoBehaviour
             if (!manualLayout) BuildPools();
         }
 
+        if (areaBackground != null && UpdateAreaBackground()) return;
+
         if (manualLayout)
         {
             if (!manualReady) InitManual();
@@ -192,6 +200,46 @@ public class ParallaxBackground : MonoBehaviour
                 pool[i].transform.position = new Vector3(anchor + index * tileWidth, tileY, 0f);
             }
         }
+    }
+
+    private bool UpdateAreaBackground()
+    {
+        if (cameraFollow == null) cameraFollow = cam.GetComponent<CameraFollow>();
+        MapArea area = cameraFollow != null ? cameraFollow.CurrentArea : null;
+        bool show = area != null && backgroundAreas != null && Array.IndexOf(backgroundAreas, area) >= 0;
+
+        if (areaRenderer == null)
+        {
+            if (!show) return false;
+            var background = new GameObject("Area Background");
+            background.transform.SetParent(transform, false);
+            areaRenderer = background.AddComponent<SpriteRenderer>();
+            areaRenderer.sprite = areaBackground;
+            areaRenderer.sortingLayerName = sortingLayerName;
+            areaRenderer.sortingOrder = -100;
+            areaRenderer.enabled = false;
+        }
+
+        if (areaRenderer.enabled != show)
+        {
+            foreach (var renderer in GetComponentsInChildren<SpriteRenderer>(true))
+            {
+                if (renderer != areaRenderer) renderer.forceRenderingOff = show;
+            }
+            areaRenderer.enabled = show;
+        }
+
+        if (show)
+        {
+            Vector3 position = cam.transform.position;
+            float height = cam.orthographicSize * 2f;
+            Vector2 spriteSize = areaBackground.bounds.size;
+            float scale = Mathf.Max(height * cam.aspect / spriteSize.x, height / spriteSize.y) * 1.02f;
+            areaRenderer.transform.position = new Vector3(position.x, position.y, 0f);
+            areaRenderer.transform.localScale = new Vector3(scale, scale, 1f);
+        }
+
+        return show;
     }
 
 #if UNITY_EDITOR
