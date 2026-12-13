@@ -160,6 +160,13 @@ public class TutorialManager : MonoBehaviour
         }
         Instance = this;
         DialogView.Install(dialoguePanel, speakerText, lineText, () => advanceClicked = true, advance: true);
+        if (dialoguePanel != null && dialoguePanel.TryGetComponent(out RectTransform dialogueRect))
+        {
+            dialogueRect.anchorMin = new Vector2(0.5f, 0f);
+            dialogueRect.anchorMax = new Vector2(0.5f, 0f);
+            dialogueRect.anchoredPosition = Vector2.zero;
+            dialogueRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 1920f);
+        }
         DontDestroyOnLoad(gameObject);
         SceneManager.sceneLoaded += OnSceneLoaded;
 
