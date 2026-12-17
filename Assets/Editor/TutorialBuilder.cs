@@ -51,7 +51,7 @@ public static class TutorialBuilder
         // 다시 실행하면 이전 결과를 지우고 새로 만듦
         DestroyIfExists("TutorialManager");
         DestroyIfExists("TutorialPC"); // 예전 이름
-        DestroyIfExists("PCBoardCanvas");
+        // Keep the existing PC board canvas so PCBoardBuilder can save/reuse it as a prefab.
 
         // 사무실 PC(OfficePC)에는 손으로 배치한 사무실 그림이 붙어 있으므로 있으면 그대로 두고, 없을 때만 임시 도형으로 만듦
         if (GameObject.Find("OfficePC") == null) BuildPC();

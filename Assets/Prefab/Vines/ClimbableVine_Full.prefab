@@ -67,6 +67,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2ab61ea9afc64e368a7d6fa91d758fa1, type: 3}
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::ClimbableVine
+  canEnterFromBottom: 1
+  canEnterFromTop: 1
+  canExitAtTop: 1
 --- !u!210 &21000000
 SortingGroup:
   m_ObjectHideFlags: 0

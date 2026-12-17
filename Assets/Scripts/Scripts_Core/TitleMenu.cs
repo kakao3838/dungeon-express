@@ -27,16 +27,16 @@ public class TitleMenu : MonoBehaviour
 
     public void OpenMainMenu()
     {
-        mainMenuPanel.SetActive(true);
-        continuePanel.SetActive(false);
-        settingsPanel.SetActive(false);
+        if (mainMenuPanel != null) mainMenuPanel.SetActive(true);
+        if (continuePanel != null) continuePanel.SetActive(false);
+        if (settingsPanel != null) settingsPanel.SetActive(false);
     }
 
     public void OpenContinueMenu()
     {
         mainMenuPanel.SetActive(false);
         settingsPanel.SetActive(false);
-        try { SaveSlotWindow.OpenLoad(OpenMainMenu, continuePanel); }
+        try { SaveSlotWindow.OpenLoad(OpenMainMenu, null, "TitleProfileSelectionPanel"); }
         catch (System.Exception e)
         {
             Debug.LogException(e);
@@ -46,9 +46,9 @@ public class TitleMenu : MonoBehaviour
 
     public void OpenSettings()
     {
-        mainMenuPanel.SetActive(false);
-        continuePanel.SetActive(false);
-        settingsPanel.SetActive(true);
+        if (mainMenuPanel != null) mainMenuPanel.SetActive(false);
+        if (continuePanel != null) continuePanel.SetActive(false);
+        if (settingsPanel != null) settingsPanel.SetActive(true);
 
         OpenSettingsHome();
     }
@@ -97,7 +97,16 @@ public class TitleMenu : MonoBehaviour
     public void OnStartGame()
     {
         SaveLoadRequest.Clear();
-        SaveSlotWindow.OpenNewGame(StartNewGame, OpenMainMenu);
+        // 불러오기와 같은 창(ContinuePanel)을 쓰고 메인 메뉴는 숨김.
+        // 메인 메뉴를 켜 둔 채로 열면, 불러오기를 한 번 연 뒤에는 창이 메인 메뉴 뒤에 깔려 눌리지 않았음
+        mainMenuPanel.SetActive(false);
+        settingsPanel.SetActive(false);
+        try { SaveSlotWindow.OpenNewGame(StartNewGame, OpenMainMenu, null, "TitleProfileSelectionPanel"); }
+        catch (System.Exception e)
+        {
+            Debug.LogException(e);
+            OpenMainMenu();
+        }
     }
 
     private void StartNewGame(int profileSlot)

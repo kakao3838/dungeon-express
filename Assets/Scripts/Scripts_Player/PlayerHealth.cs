@@ -227,6 +227,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
                 rb.linearVelocity = Vector2.zero;
                 rb.angularVelocity = 0f;
             }
+            CameraFollow.Instance?.SnapToTarget(); // 카메라가 떨어진 구간에 남아 있지 않게 부활 위치로 바로 옮김
             isInvincible = true;
             invincibilityTimer = respawnInvincibilityDuration;
             return;

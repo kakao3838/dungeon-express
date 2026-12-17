@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using System.Collections.Generic;
 
 // 사무실의 PC 오브젝트입니다. Box Collider 2D + Is Trigger와 함께 배치하세요.
 // - 튜토리얼에서 PC 차례가 되면 F 안내가 떠오르고, F키를 누르면 TutorialManager가 PC 화면을 엽니다.
@@ -11,18 +12,38 @@ public class OfficePC : MonoBehaviour
     [Tooltip("튜토리얼이 아닐 때 F키로 여는 PC 화면")]
     public PCBoardUI board;
 
-    private bool inRange;
-    public bool PlayerInRange => inRange;
+    private readonly HashSet<Collider2D> playerColliders = new HashSet<Collider2D>();
+
+    public bool PlayerInRange
+    {
+        get
+        {
+            playerColliders.RemoveWhere(c => c == null || !c.enabled || !c.gameObject.activeInHierarchy);
+            return playerColliders.Count > 0;
+        }
+    }
+
+    private void TrackPlayer(Collider2D other)
+    {
+        if (other.GetComponentInParent<PlayerController>() == null) return;
+        if (other.CompareTag("Player") ||
+            (other.attachedRigidbody != null && other.attachedRigidbody.CompareTag("Player")))
+            playerColliders.Add(other);
+    }
 
     private void OnTriggerEnter2D(Collider2D other)
     {
-        if (other.CompareTag("Player")) inRange = true;
+        TrackPlayer(other);
     }
+
+    private void OnTriggerStay2D(Collider2D other) { TrackPlayer(other); }
 
     private void OnTriggerExit2D(Collider2D other)
     {
-        if (other.CompareTag("Player")) inRange = false;
+        playerColliders.Remove(other);
     }
+
+    private void OnDisable() { playerColliders.Clear(); }
 
     void Update()
     {
@@ -35,6 +56,7 @@ public class OfficePC : MonoBehaviour
         // 튜토리얼이 진행 중인 동안에는 튜토리얼이 정한 차례에만 열림
         bool freeUse = !storyTurn && !TutorialManager.BlocksMenu && board != null && !board.IsOpen && !GamePause.IsPaused;
 
+        bool inRange = PlayerInRange;
         bool show = inRange && !GamePause.IsPaused && (tutorialTurn || storyTurn || freeUse);
         if (tutorialTurn) show = inRange; // 튜토리얼 차례는 이미 정지 상태가 아님
         if (promptRoot != null && promptRoot.activeSelf != show) promptRoot.SetActive(show);

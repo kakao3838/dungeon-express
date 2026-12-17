@@ -4,6 +4,14 @@ using UnityEngine.UI;
 
 public class VideoSettingsManager : MonoBehaviour
 {
+    private const string BrightnessOverlayName = "PersistentBrightnessOverlay";
+    private const float NeutralBrightness = 50f;
+    private const float MaxDarkOverlayAlpha = 0.85f;
+    private const float MaxLightOverlayAlpha = 0.5f;
+
+    private static Image brightnessOverlay;
+    private static Sprite brightnessOverlaySprite;
+
     // Inspector에서 연결할 비디오 설정 UI
     [Header("UI")]
     [SerializeField] private TMP_Dropdown resolutionDropdown;
@@ -35,7 +43,7 @@ public class VideoSettingsManager : MonoBehaviour
     private const int DefaultResolution = 0;       // 1920 x 1080
     private const int DefaultScreenMode = 0;       // 전체 화면
     private const int DefaultVSync = 1;            // VSync 켜기
-    private const float DefaultBrightness = 45f;   // 밝기 표시 45%
+    private const float DefaultBrightness = 50f;   // 중립 밝기
     private const int DefaultFrameRate = 0;        // 144 FPS
     private const int DefaultGraphicsQuality = 0;  // 울트라
 
@@ -61,6 +69,7 @@ public class VideoSettingsManager : MonoBehaviour
     public void OnBrightnessChanged(float value)
     {
         UpdateBrightnessValueText(value);
+        ApplyBrightness(value);
         PlayerPrefs.SetFloat(BrightnessKey, value);
         PlayerPrefs.Save();
     }
@@ -107,6 +116,113 @@ public class VideoSettingsManager : MonoBehaviour
         ApplyVSync();
         ApplyFrameRate();
         ApplyGraphicsQuality();
+        ApplyBrightness(
+            brightnessSlider != null
+                ? brightnessSlider.value
+                : PlayerPrefs.GetFloat(BrightnessKey, DefaultBrightness)
+        );
+    }
+
+    // UI를 가리지 않도록 일반 UI Canvas보다 낮은 정렬 순서에 밝기 오버레이를 둔다.
+    // 50은 중립, 0~49는 어둡게, 51~100은 밝게 보정한다.
+    private static void ApplyBrightness(float value)
+    {
+        Image overlay = GetOrCreateBrightnessOverlay();
+        if (overlay == null)
+        {
+            return;
+        }
+
+        float clampedValue = Mathf.Clamp(value, 0f, 100f);
+        if (clampedValue < NeutralBrightness)
+        {
+            float amount = (NeutralBrightness - clampedValue) / NeutralBrightness;
+            overlay.color = new Color(0f, 0f, 0f, amount * MaxDarkOverlayAlpha);
+        }
+        else if (clampedValue > NeutralBrightness)
+        {
+            float amount = (clampedValue - NeutralBrightness) / (100f - NeutralBrightness);
+            overlay.color = new Color(1f, 1f, 1f, amount * MaxLightOverlayAlpha);
+        }
+        else
+        {
+            overlay.color = Color.clear;
+        }
+    }
+
+    private static Image GetOrCreateBrightnessOverlay()
+    {
+        if (brightnessOverlay != null)
+        {
+            return brightnessOverlay;
+        }
+
+        GameObject existing = GameObject.Find(BrightnessOverlayName);
+        if (existing != null)
+        {
+            brightnessOverlay = existing.GetComponentInChildren<Image>(true);
+            if (brightnessOverlay != null)
+            {
+                return brightnessOverlay;
+            }
+        }
+
+        GameObject canvasObject = new GameObject(
+            BrightnessOverlayName,
+            typeof(RectTransform),
+            typeof(Canvas)
+        );
+        Canvas canvas = canvasObject.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.overrideSorting = true;
+        canvas.sortingOrder = -32768;
+        DontDestroyOnLoad(canvasObject);
+
+        GameObject imageObject = new GameObject(
+            "BrightnessOverlay",
+            typeof(RectTransform),
+            typeof(CanvasRenderer),
+            typeof(Image)
+        );
+        imageObject.transform.SetParent(canvasObject.transform, false);
+
+        RectTransform imageRect = imageObject.GetComponent<RectTransform>();
+        imageRect.anchorMin = Vector2.zero;
+        imageRect.anchorMax = Vector2.one;
+        imageRect.offsetMin = Vector2.zero;
+        imageRect.offsetMax = Vector2.zero;
+
+        brightnessOverlay = imageObject.GetComponent<Image>();
+        brightnessOverlay.sprite = GetBrightnessOverlaySprite();
+        brightnessOverlay.color = Color.clear;
+        brightnessOverlay.raycastTarget = false;
+        brightnessOverlay.maskable = false;
+        return brightnessOverlay;
+    }
+
+    private static Sprite GetBrightnessOverlaySprite()
+    {
+        if (brightnessOverlaySprite != null)
+        {
+            return brightnessOverlaySprite;
+        }
+
+        Texture2D texture = new Texture2D(1, 1, TextureFormat.RGBA32, false)
+        {
+            name = "BrightnessOverlayTexture",
+            hideFlags = HideFlags.DontSave
+        };
+        texture.SetPixel(0, 0, Color.white);
+        texture.Apply();
+
+        brightnessOverlaySprite = Sprite.Create(
+            texture,
+            new Rect(0f, 0f, 1f, 1f),
+            new Vector2(0.5f, 0.5f)
+        );
+        brightnessOverlaySprite.name = "BrightnessOverlaySprite";
+        brightnessOverlaySprite.hideFlags = HideFlags.DontSave;
+        return brightnessOverlaySprite;
     }
 
     // 선택된 해상도와 화면 모드를 적용

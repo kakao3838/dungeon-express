@@ -13,10 +13,12 @@ MonoBehaviour:
   m_Name: shoes
   m_EditorClassIdentifier: Assembly-CSharp::EquipmentData
   equipName: "\uC2E0\uBC1C"
+  equipmentId: 
   slotType: 3
-  icon: {fileID: -540985438910447958, guid: e516d1d89ff47f24bb8dc95cf57a5e0f, type: 3}
+  icon: {fileID: 8114029135025648563, guid: 1f7129b85d2f3ee41b6298d956d3aa70, type: 3}
   attackPower: 0
   magicEffect: 
   grade: 0
-  description: 1234
+  description: "\uC624\uB798 \uAC78\uC5B4\uB3C4 \uD3B8\uC548\uD55C \uC2E0\uBC1C.
+    \n\uC870\uAE08 \uB0A1\uC558\uC9C0\uB9CC \uC544\uC9C1 \uC4F8 \uB9CC\uD558\uB2E4.\r\n"
   rarity: 0

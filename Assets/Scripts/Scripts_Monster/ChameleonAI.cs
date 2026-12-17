@@ -62,6 +62,41 @@ public class ChameleonAI : MonoBehaviour
         UpdateAnimatorFacing();
     }
 
+    // Kinematic monsters keep the height they were placed at, so one placed slightly above the floor
+    // floats forever (playtest feedback). Drop it onto the floor right below when the scene starts.
+    private void Start()
+    {
+        SnapToGround();
+    }
+
+    private void SnapToGround()
+    {
+        if (rb == null || rb.bodyType != RigidbodyType2D.Kinematic) return;
+        Collider2D body = null;
+        foreach (Collider2D candidate in GetComponents<Collider2D>())
+            if (candidate.enabled && !candidate.isTrigger) { body = candidate; break; }
+        if (body == null) return;
+
+        Physics2D.SyncTransforms();
+        Bounds bounds = body.bounds;
+        RaycastHit2D[] hits = Physics2D.RaycastAll(bounds.center, Vector2.down, bounds.extents.y + 2f);
+        foreach (RaycastHit2D hit in hits)
+        {
+            Collider2D other = hit.collider;
+            if (other.attachedRigidbody == rb || other.isTrigger) continue;
+            if (other.attachedRigidbody != null && other.attachedRigidbody.bodyType != RigidbodyType2D.Static) continue;
+
+            float gap = bounds.min.y - hit.point.y;
+            if (gap <= 0.01f) return;
+            Vector3 position = transform.position;
+            position.y -= gap;
+            transform.position = position;
+            rb.position = position;
+            spawnPosition = position;
+            return;
+        }
+    }
+
     private void Update()
     {
         if (isAttacking)

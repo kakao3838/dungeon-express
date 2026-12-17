@@ -32,7 +32,11 @@ public static class SaveDataValidation
         ValidateItems(data.lostItems);
         var active = UniqueIds(data.activeQuestIds);
         var completed = UniqueIds(data.completedQuestIds);
+        var pinned = data.pinnedQuestIds != null
+            ? UniqueIds(data.pinnedQuestIds)
+            : new HashSet<string>(StringComparer.Ordinal);
         if (active.Overlaps(completed)) Fail("A quest is both active and completed.");
+        if (!active.IsSupersetOf(pinned)) Fail("A pinned quest is not active.");
         var flags = UniqueIds(data.flags);
         if (flags.Contains(QuestManager.FlagTutorialDone) != data.tutorialCompleted)
             Fail("Tutorial completion flag does not match saved state.");

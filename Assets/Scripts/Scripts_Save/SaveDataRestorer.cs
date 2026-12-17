@@ -30,7 +30,7 @@ public static class SaveDataRestorer
 
         inventory.RestoreSaveState(data.maxSlots, data.qualityLossMultiplier, state.Bag, state.Lost);
         wallet.RestoreSaveState(data.gold);
-        quests.RestoreSaveState(state.Active, state.Completed, data.flags, state.Qualities);
+        quests.RestoreSaveState(state.Active, state.Completed, data.flags, state.Qualities, data.pinnedQuestIds);
         tutorial.RestoreSaveState(data.tutorialCompleted, data.dungeonGuideShown);
         SaveCheckpointState.Restore(data.checkpointSceneName, data.checkpointId);
         SavePlayTime.Begin(data.playTimeSeconds);

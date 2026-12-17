@@ -77,9 +77,11 @@ public class PauseMenu : MonoBehaviour
     {
         Resume(); // 시간과 조작을 먼저 원래대로
 
-        // 씬을 넘어 유지되던 플레이어/퀘스트 상태를 지워서, 새로 시작할 때 이전 판이 섞이지 않게 함
-        if (PersistentPlayer.Instance != null) Destroy(PersistentPlayer.Instance.gameObject);
-        if (QuestManager.Instance != null) Destroy(QuestManager.Instance.gameObject);
+        // 씬을 넘어 유지되던 플레이어·의뢰·튜토리얼·스토리 상태를 지워서, 새로 시작할 때 이전 판이 섞이지 않게 함
+        // (예전에는 튜토리얼·스토리가 남아서 다른 슬롯으로 새 게임을 하면 튜토리얼이 진행되지 않았음)
+        SaveLoadRequest.Clear();
+        SavePlayTime.Pause();
+        SaveFlowCoordinator.ClearSession();
 
         SceneManager.LoadScene(mainMenuScene);
     }

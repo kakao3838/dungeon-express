@@ -75,6 +75,10 @@ public static class SaveDataBuilder
             data.activeQuestIds.Add(RequireQuestId(quest));
         }
 
+        foreach (string questId in questManager.PinnedQuestIds)
+            data.pinnedQuestIds.Add(questId);
+        data.pinnedQuestIds.Sort(StringComparer.Ordinal);
+
         // 완료한 의뢰
         foreach (QuestData quest in questManager.CompletedQuests)
         {

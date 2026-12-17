@@ -87,7 +87,15 @@ public class NPCDialogueBox : MonoBehaviour
         // 결과창을 먼저 열어서(정지 유지) 시간이 잠깐 풀리는 틈이 없게 한 뒤 대사창의 정지를 풀음
         var result = pendingResult;
         pendingResult = null;
-        if (result != null && resultWindow != null) resultWindow.Show(result);
+        if (result != null)
+        {
+            if (resultWindow != null) resultWindow.Show(result);
+            if (resultWindow == null || !resultWindow.IsOpen)
+            {
+                if (QuestManager.Instance != null)
+                    QuestManager.Instance.NotifyQuestCompletionPresentationClosed(result);
+            }
+        }
 
         ReleasePause();
     }

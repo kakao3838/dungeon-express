@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2ee30fcbd1c50564da757d59c39bc541, type: 3}
   m_Name: MapData
   m_EditorClassIdentifier: Assembly-CSharp::MapData
-  overviewMap: {fileID: 3270311749528568799, guid: 5733d66d0d1606e438a682092f8c8a31, type: 3}
+  overviewMap: {fileID: -1570705033054185393, guid: 35294a04614680f4782ae0dc7ba522db, type: 3}
   areas:
   - {fileID: 11400000, guid: 61cafb2857694634ba2ec8b09f25df92, type: 2}

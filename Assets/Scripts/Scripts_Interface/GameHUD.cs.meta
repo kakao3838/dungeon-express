@@ -1,2 +1,22 @@
 fileFormatVersion: 2
 guid: ff9d07858cb991b428aaf800c0f41c14
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - environmentIcon: {instanceID: 0}
+  - goldText: {instanceID: 0}
+  - questRoot: {instanceID: 0}
+  - questIcon: {instanceID: 0}
+  - mainQuestIcon: {fileID: 21300000, guid: 69127c1700bef654a849322b9885e00e, type: 3}
+  - normalQuestIcon: {fileID: -1652906745675165033, guid: cb6b923de41acc5439032bb84724a498, type: 3}
+  - finishedQuestIcon: {fileID: 21300000, guid: add3921b842bb9049aede08a9e7468e2, type: 3}
+  - questNameText: {instanceID: 0}
+  - questSummaryText: {instanceID: 0}
+  - checkBox: {instanceID: 0}
+  - background: {instanceID: 0}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

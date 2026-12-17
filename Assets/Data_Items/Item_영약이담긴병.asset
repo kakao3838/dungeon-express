@@ -16,8 +16,10 @@ MonoBehaviour:
   itemId: elixir_bottle
   itemType: 4
   sensitivity: 1
-  icon: {fileID: 0}
-  description: 
+  icon: {fileID: -8663942191058614563, guid: 7932129721b3d9348b2a44c46a20a3d0, type: 3}
+  description: "\uC78A\uD600\uC9C4 \uC720\uC801 \uAE4A\uC740 \uACF3\uC5D0\uC11C \uBC1C\uACAC\uB41C
+    \uC601\uC57D. \uC544\uBB34\uB9AC \uD070 \uBD80\uC0C1\uC744 \uC785\uC740 \uC0AC\uB78C\uC774\uB77C\uB3C4
+    \uCE58\uB8CC \uC218 \uC788\uB2E4\uACE0 \uD55C\uB2E4."
   quality: 0
   isLocked: 0
   rarity: 0

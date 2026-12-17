@@ -12,13 +12,13 @@ public sealed class PlayerVineClimb : MonoBehaviour
     [SerializeField] private float regrabDelay = 0.3f;
     [SerializeField] private float topExitReach = 0.8f;
     [SerializeField] private float horizontalExitReach = 0.8f;
-    [SerializeField] private float topEntrySearchDepth = 2f;
+    [SerializeField] private float topEntrySearchDepth = 5f;
     [SerializeField] private float topEntryHorizontalReach = 0.6f;
 
     private readonly HashSet<Collider2D> nearbyVines = new HashSet<Collider2D>();
+    private readonly HashSet<Collider2D> ignoredVineGroundColliders = new HashSet<Collider2D>();
     private readonly RaycastHit2D[] climbObstructionHits = new RaycastHit2D[8];
     private Collider2D bodyCollider;
-    private Collider2D ignoredEntryPlatform;
     private float regrabAfter;
 
     private Rigidbody2D rb;
@@ -64,7 +64,7 @@ public sealed class PlayerVineClimb : MonoBehaviour
 
         if (!isClimbing) RefreshVine();
         if (!isClimbing && verticalInput < 0f && Time.time >= regrabAfter &&
-            playerController != null && playerController.IsGrounded &&
+            playerController != null &&
             playerController.enabled && !playerController.InputLocked &&
             !(NPCDialogueMenu.Instance != null && NPCDialogueMenu.Instance.IsOpen) &&
             TryStartTopEntry())
@@ -76,7 +76,8 @@ public sealed class PlayerVineClimb : MonoBehaviour
             playerController.enabled && !playerController.InputLocked &&
             !(NPCDialogueMenu.Instance != null && NPCDialogueMenu.Instance.IsOpen) &&
             currentVine != null &&
-            Mathf.Abs(verticalInput) > 0.01f)
+            Mathf.Abs(verticalInput) > 0.01f &&
+            CanEnterCurrentVine())
         {
             StartClimbing();
         }
@@ -110,14 +111,12 @@ public sealed class PlayerVineClimb : MonoBehaviour
         {
             bool nearVineTop = bodyCollider != null &&
                 bodyCollider.bounds.max.y >= currentVine.Bounds.max.y - topExitReach;
-            if ((nearVineTop || IsBlockedAbove()) && TryExitOntoPlatform()) return;
+            if (currentVine.CanExitAtTop &&
+                (nearVineTop || IsBlockedAbove()) && TryExitOntoPlatform()) return;
         }
 
         if (isEnteringVineFromTop)
         {
-            if (ignoredEntryPlatform != null && bodyCollider.bounds.max.y < ignoredEntryPlatform.bounds.min.y - 0.02f)
-                SetIgnoredEntryPlatform(null);
-
             float entryHorizontalCorrection = Mathf.Clamp(
                 (currentVine.CenterX - rb.position.x) * centerSnapSpeed,
                 -centerSnapSpeed,
@@ -134,6 +133,7 @@ public sealed class PlayerVineClimb : MonoBehaviour
         // Continue onto a neighbouring segment only if it also reaches the hands.
         RefreshVine();
         if (currentVine == null) { StopClimbing(false); return; }
+        IgnoreGroundAlongCurrentVine();
 
         // 발 피벗 대신 몸통의 겹침으로 판단하고, 연결된 다른 덩굴도 확인합니다.
         if (bodyCollider == null || !bodyCollider.bounds.Intersects(currentVine.Bounds))
@@ -296,6 +296,7 @@ public sealed class PlayerVineClimb : MonoBehaviour
         isClimbing = true;
         rb.gravityScale = 0f;
         rb.linearVelocity = Vector2.zero;
+        IgnoreGroundAlongCurrentVine();
 
         if (playerController != null)
             playerController.enabled = false;
@@ -308,9 +309,6 @@ public sealed class PlayerVineClimb : MonoBehaviour
         if (bodyCollider == null || playerController == null || topEntrySearchDepth <= 0f)
             return false;
 
-        int vineLayer = LayerMask.NameToLayer("Climbable");
-        if (vineLayer < 0) return false;
-        int vineMask = 1 << vineLayer;
         Bounds body = bodyCollider.bounds;
         float width = body.size.x + topEntryHorizontalReach * 2f;
         Vector2 searchCenter = new Vector2(body.center.x,
@@ -319,20 +317,26 @@ public sealed class PlayerVineClimb : MonoBehaviour
         ClimbableVine closestVine = null;
         float closestDistance = float.PositiveInfinity;
 
-        foreach (Collider2D candidate in Physics2D.OverlapBoxAll(searchCenter, searchSize, 0f, vineMask))
+        // Don't depend on the object's layer here. Some ground-buried vine instances
+        // are placed on Default or Ground, but still carry the ClimbableVine marker.
+        foreach (Collider2D candidate in Physics2D.OverlapBoxAll(searchCenter, searchSize, 0f))
         {
             if (candidate == null || !candidate.isTrigger || !candidate.enabled) continue;
             ClimbableVine vine = candidate.GetComponent<ClimbableVine>();
             if (vine == null) vine = candidate.GetComponentInParent<ClimbableVine>();
-            if (vine == null || !vine.isActiveAndEnabled) continue;
+            if (vine == null || !vine.isActiveAndEnabled || !vine.CanEnterFromTop) continue;
 
             Bounds visible = vine.VisualBounds;
             float horizontalDistance = Mathf.Abs(vine.CenterX - body.center.x);
             float verticalGap = body.min.y - visible.max.y;
             if (horizontalDistance > body.extents.x + topEntryHorizontalReach ||
-                verticalGap < -0.15f || verticalGap > topEntrySearchDepth) continue;
+                // Foliage can extend above the soil and overlap the player's feet.
+                // Allow that overlap, while rejecting vines that are clearly above
+                // the player or do not extend down to the ground being stood on.
+                verticalGap < -body.size.y * 0.75f || verticalGap > topEntrySearchDepth ||
+                candidate.bounds.min.y > body.min.y + 0.1f) continue;
 
-            float distance = horizontalDistance + verticalGap;
+            float distance = horizontalDistance + Mathf.Max(0f, verticalGap);
             if (distance < closestDistance)
             {
                 closestDistance = distance;
@@ -343,7 +347,6 @@ public sealed class PlayerVineClimb : MonoBehaviour
         if (closestVine == null) return false;
 
         currentVine = closestVine;
-        Collider2D groundSupport = FindGroundSupport();
         Bounds vineBounds = closestVine.Bounds;
         float targetGripY = Mathf.Clamp(vineBounds.max.y - 0.05f, vineBounds.min.y, vineBounds.max.y);
         Vector2 snappedPosition = rb.position;
@@ -354,33 +357,61 @@ public sealed class PlayerVineClimb : MonoBehaviour
 
         StartClimbing();
         isEnteringVineFromTop = true;
-        SetIgnoredEntryPlatform(groundSupport);
         return true;
     }
 
-    private Collider2D FindGroundSupport()
+    private bool CanEnterCurrentVine()
     {
-        Bounds body = bodyCollider.bounds;
-        RaycastHit2D[] hits = Physics2D.RaycastAll(
-            new Vector2(body.center.x, body.min.y + 0.08f), Vector2.down, 0.3f,
-            playerController.groundLayer);
-        foreach (RaycastHit2D hit in hits)
-        {
-            if (hit.collider != null && !hit.collider.isTrigger &&
-                hit.collider.attachedRigidbody != rb && hit.normal.y > 0.5f)
-                return hit.collider;
-        }
-        return null;
+        if (currentVine == null || bodyCollider == null)
+            return false;
+
+        Bounds vineBounds = currentVine.Bounds;
+        Bounds playerBounds = bodyCollider.bounds;
+        const float endpointTolerance = 0.25f;
+
+        if (verticalInput > 0f &&
+            playerBounds.min.y <= vineBounds.min.y + endpointTolerance)
+            return currentVine.CanEnterFromBottom;
+
+        if (verticalInput < 0f &&
+            playerBounds.max.y >= vineBounds.max.y - endpointTolerance)
+            return currentVine.CanEnterFromTop;
+
+        return true;
     }
 
-    private void SetIgnoredEntryPlatform(Collider2D platform)
+    private void IgnoreGroundAlongCurrentVine()
     {
-        if (ignoredEntryPlatform != null && bodyCollider != null)
-            Physics2D.IgnoreCollision(bodyCollider, ignoredEntryPlatform, false);
+        if (!isClimbing || currentVine == null || bodyCollider == null || playerController == null)
+            return;
 
-        ignoredEntryPlatform = platform;
-        if (ignoredEntryPlatform != null && bodyCollider != null)
-            Physics2D.IgnoreCollision(bodyCollider, ignoredEntryPlatform, true);
+        Bounds vine = currentVine.Bounds;
+        Bounds body = bodyCollider.bounds;
+        Vector2 corridorSize = new Vector2(
+            vine.size.x + body.size.x,
+            vine.size.y + body.size.y);
+
+        foreach (Collider2D ground in Physics2D.OverlapBoxAll(
+            vine.center, corridorSize, 0f, playerController.groundLayer))
+        {
+            if (ground == null || ground.isTrigger || ground.attachedRigidbody == rb ||
+                Physics2D.GetIgnoreLayerCollision(gameObject.layer, ground.gameObject.layer) ||
+                Physics2D.GetIgnoreCollision(bodyCollider, ground))
+                continue;
+
+            Physics2D.IgnoreCollision(bodyCollider, ground, true);
+            ignoredVineGroundColliders.Add(ground);
+        }
+    }
+
+    private void RestoreVineGroundCollisions()
+    {
+        if (bodyCollider != null)
+            foreach (Collider2D ground in ignoredVineGroundColliders)
+                if (ground != null)
+                    Physics2D.IgnoreCollision(bodyCollider, ground, false);
+
+        ignoredVineGroundColliders.Clear();
     }
 
     private bool IsNearVineBottom()
@@ -393,7 +424,7 @@ public sealed class PlayerVineClimb : MonoBehaviour
     {
         isClimbing = false;
         isEnteringVineFromTop = false;
-        SetIgnoredEntryPlatform(null);
+        RestoreVineGroundCollisions();
         rb.gravityScale = normalGravityScale;
 
         if (animator != null)

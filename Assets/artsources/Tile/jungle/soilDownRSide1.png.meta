@@ -51,7 +51,7 @@ TextureImporter:
   compressionQuality: 50
   spriteMode: 2
   spriteExtrude: 1
-  spriteMeshType: 1
+  spriteMeshType: 0
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
   spritePixelsToUnits: 1024
@@ -99,6 +99,19 @@ TextureImporter:
     ignorePlatformSupport: 0
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
   spriteSheet:
     serializedVersion: 2
     sprites:
@@ -107,16 +120,30 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 27
-        width: 1009
-        height: 997
+        y: 0
+        width: 1024
+        height: 1024
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
-      physicsShape: []
-      tessellationDetail: -1
+      physicsShape:
+      - - {x: 495, y: -20}
+        - {x: 495, y: 512}
+        - {x: -512, y: 512}
+        - {x: -512, y: -484}
+        - {x: 157, y: -484}
+      - - {x: 483, y: -399}
+        - {x: 489, y: -393}
+        - {x: 491, y: -389}
+        - {x: 496, y: -380}
+        - {x: 497, y: -376}
+        - {x: 496, y: -376}
+        - {x: 491, y: -383}
+        - {x: 479, y: -399}
+        - {x: 479, y: -400}
+      tessellationDetail: 0
       bones: []
       spriteID: 4854a1f6b617458a0800000000000000
       internalID: -6317299671054531196
@@ -133,12 +160,20 @@ TextureImporter:
         width: 20
         height: 26
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
-      physicsShape: []
-      tessellationDetail: -1
+      physicsShape:
+      - - {x: -5, y: -11}
+        - {x: 1, y: -5}
+        - {x: 4, y: -1}
+        - {x: 9, y: 10}
+        - {x: 9, y: 12}
+        - {x: 7, y: 12}
+        - {x: -9, y: -11}
+        - {x: -9, y: -12}
+      tessellationDetail: 0
       bones: []
       spriteID: c4fc3e7d55fddee60800000000000000
       internalID: 7993290473439743820
@@ -150,7 +185,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 93616cdacef41ac47a78a2ed24fbf1ec
     internalID: 0
     vertices: []
     indices: 
