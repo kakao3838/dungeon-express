@@ -19,8 +19,9 @@ MonoBehaviour:
   requiredItems:
   - item: {fileID: 11400000, guid: a7005c005cd45514da0c1047978efd8e, type: 2}
     quantity: 1
+  giveItemsOnStart: 1
   targetLocation: "\uC815\uAE00 \uB358\uC804"
-  reward: 50
+  reward: 20
   description: "\uD558\uB8E8\uC885\uC77C \uC0AC\uB0E5\uD558\uB290\uB77C \uC815\uB9D0
     \uD798\uB4E4\uC5C8\uC5B4\uC694. \uC5F4\uC2EC\uD788 \uD55C \uBCF4\uC0C1\uC73C\uB85C
     \uB2EC\uB2EC\uD55C \uAC78 \uBA39\uACE0 \uC2F6\uB124\uC694."
