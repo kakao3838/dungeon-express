@@ -542,6 +542,7 @@ public class TutorialManager : MonoBehaviour
         ShowKeyGuide("조작 안내", new[]
         {
             new KeyRow(new[] { "J" }, "또는 마우스 좌클릭 : 공격"),
+            new KeyRow(new[] { "Shift" }, "를 누른 채 이동 : 달리기"),
             new KeyRow(new[] { "2" }, "인벤토리"),
             new KeyRow(new[] { "Tab" }, "태블릿 메뉴"),
             new KeyRow(new[] { "Esc" }, "일시정지"),

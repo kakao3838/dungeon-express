@@ -77,14 +77,13 @@ public sealed class GoldPickup : MonoBehaviour
             !MenuManager.IsMenuOpen && !TutorialManager.InputLocked && !TutorialManager.BlocksMenu &&
             !(NPCDialogueMenu.Instance != null && NPCDialogueMenu.Instance.IsOpen);
 
-        if (prompt != null) prompt.SetActive(available);
+        // 코인은 상호작용 없이 닿으면 바로 먹음 (시연회 피드백). "줍기" 안내는 쓰지 않음
+        if (prompt != null) prompt.SetActive(false);
         if (!available) return;
-
-        var keyboard = Keyboard.current;
-        if (keyboard == null || !keyboard.fKey.wasPressedThisFrame) return;
 
         playerWallet.AddGold(goldAmount);
         AudioManager.Play(Sfx.Pickup);
+        PickupNotice.Show("+ " + goldAmount.ToString("N0") + " 골드");
         Destroy(gameObject);
     }
 

@@ -38,6 +38,9 @@ public class CameraFollow : MonoBehaviour
 
     public static CameraFollow Instance { get; private set; }
 
+    // 지금 카메라 범위를 정하는 구간. 플레이어가 구간 안에서 땅을 밟을 때만 바뀜 (낙사 부활 위치를 찾는 데도 씀)
+    public MapArea CurrentArea => currentArea;
+
     void Awake()
     {
         Instance = this;
