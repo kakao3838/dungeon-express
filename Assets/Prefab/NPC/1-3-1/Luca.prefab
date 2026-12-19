@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6062017717470128784}
   - component: {fileID: 8964352007575107204}
+  - component: {fileID: 4449849440007502962}
   m_Layer: 0
   m_Name: Luca
   m_TagString: Untagged
@@ -91,3 +92,19 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!114 &4449849440007502962
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3352263564701916116}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f53510a9a6d2a774ebcb545445ecfc6f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::StoryInteractable
+  interactionId: luca
+  promptRoot: {fileID: 0}
+  interactRange: 1.8
+  promptHeight: 0.6

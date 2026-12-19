@@ -629,6 +629,25 @@ public class TutorialManager : MonoBehaviour
             || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame);
     }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || TEST_INFINITE_HP
+    // 테스트용 (F7 창에서 호출): 진행 중인 튜토리얼을 끝난 상태로 만듦. 대사창·안내·입력 잠금을 모두 풀어 줌
+    public void DebugSkipTutorial()
+    {
+        StopAllCoroutines();
+        phase = Phase.Done;
+        completed = true;
+        townActive = false;
+        returnToTown = false;
+        doorBusy = false;
+        scriptedLock = false;
+        CloseDialogue();
+        HideKeyGuide();
+        SetActive(choicePanel, false);
+        ReleasePause();
+        if (QuestManager.Instance != null) QuestManager.Instance.SetFlag(QuestManager.FlagTutorialDone);
+    }
+#endif
+
     void CloseDialogue()
     {
         SetActive(dialoguePanel, false);
