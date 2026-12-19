@@ -52,6 +52,8 @@ public class PlayerHealth : MonoBehaviour, IDamageable
     private Animator animator;
     private bool isDead;
     private Vector3 respawnPosition;
+    private Vector3 lastGroundedPosition;
+    private PlayerController controller;
     private float fallDeathY = float.NegativeInfinity;
     private float originalGravityScale;
 
@@ -60,6 +62,8 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         CurrentHearts = maxHearts;
         animator = GetComponent<Animator>();
         respawnPosition = transform.position;
+        lastGroundedPosition = transform.position;
+        controller = GetComponent<PlayerController>();
         var body = GetComponent<Rigidbody2D>();
         if (body != null) originalGravityScale = body.gravityScale;
         CalculateFallDeathY();
@@ -76,6 +80,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
     {
         GameObject spawnPoint = GameObject.Find("SpawnPoint");
         respawnPosition = spawnPoint != null ? spawnPoint.transform.position : transform.position;
+        lastGroundedPosition = respawnPosition;
 
         // 씬이 막 로드된 시점에는 콜라이더 범위가 아직 비어 있을 수 있어서 한 프레임 뒤에 다시 계산
         fallDeathY = float.NegativeInfinity;
@@ -119,6 +124,8 @@ public class PlayerHealth : MonoBehaviour, IDamageable
 
     void Update()
     {
+        if (!isDead && controller != null && controller.IsGrounded) lastGroundedPosition = transform.position;
+
 #if UNITY_EDITOR || DEVELOPMENT_BUILD || TEST_INFINITE_HP
         var keyboard = UnityEngine.InputSystem.Keyboard.current;
         if (keyboard != null && keyboard.f8Key.wasPressedThisFrame)
@@ -203,6 +210,24 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         OnHealthChanged?.Invoke(CurrentHearts, maxHearts);
     }
 
+    // 낙사 부활 위치: 떨어지기 전에 있던 맵(구간)에서, 마지막으로 땅을 밟은 곳과 가장 가까운 맵 이동 도착 지점.
+    // 맵 이동 지점이 없는 구간이면 그 씬의 시작 위치 (예전에는 어디서 떨어져도 던전 입구로 돌아갔음)
+    Vector3 FallRespawnPosition()
+    {
+        MapArea area = CameraFollow.Instance != null ? CameraFollow.Instance.CurrentArea : null;
+        if (area == null) return respawnPosition;
+
+        MapTransitionPoint best = null;
+        float bestDistance = float.MaxValue;
+        foreach (var point in FindObjectsByType<MapTransitionPoint>(FindObjectsSortMode.None))
+        {
+            if (point.MapArea != area) continue;
+            float distance = Vector2.SqrMagnitude((Vector2)point.ArrivalPoint.position - (Vector2)lastGroundedPosition);
+            if (distance < bestDistance) { bestDistance = distance; best = point; }
+        }
+        return best != null ? best.ArrivalPoint.position : respawnPosition;
+    }
+
     // 맵 밖으로 떨어지면 무적과 상관없이 하트를 하나 잃고 시작 위치로 돌아감.
     // 남은 하트가 없으면 일반 사망과 같이 처리
     void FallDeath()
@@ -221,7 +246,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         if (CurrentHearts > 0)
         {
             AudioManager.Play(Sfx.Hurt);
-            transform.position = respawnPosition;
+            transform.position = FallRespawnPosition();
             if (rb != null)
             {
                 rb.linearVelocity = Vector2.zero;
