@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bc1c2ba155c3d5c4ab960ecfc990c120, type: 3}
+  m_Name: Story_LucaMeet
+  m_EditorClassIdentifier: Assembly-CSharp::DialogueSequence
+  lines:
+  - speaker: "\uB8E8\uCE74"
+    text: "\uB108, \uB358\uC804 \uC775\uC2A4\uD504\uB808\uC2A4 \uC9C1\uC6D0\uC774\uC57C?"
+  - speaker: "\uD50C\uB808\uC774\uC5B4"
+    text: "(\uACE0\uAC1C\uB97C \uB044\uB355\uC778\uB2E4.)"
+  - speaker: "\uB8E8\uCE74"
+    text: "\uC65C \uC774\uB807\uAC8C \uB2A6\uAC8C \uC628 \uAC70\uC57C? \uB098 \uC9C4\uC9DC
+      \uC8FD\uB294 \uC904 \uC54C\uC558\uC796\uC544! \uC5F0\uB77D\uC774 \uC548 \uB418\uBA74
+      \uBC14\uB85C \uCC3E\uC73C\uB7EC \uC640\uC57C\uC9C0."
+  - speaker: "\uB8E8\uCE74"
+    text: "\uADF8\uB798\uB3C4 \uBB50, \uD544\uC694\uD55C \uC7AC\uB8CC\uB294 \uAD6C\uD588\uC73C\uB2C8\uAE4C
+      \uB410\uC5B4. \uC774\uC81C \uB108\uD76C \uD68C\uC0AC\uC758 \uAD6C\uB2E5\uB2E4\uB9AC
+      \uC7A5\uBE44\uB3C4 \uAF64 \uAD1C\uCC2E\uAC8C \uC190\uBCFC \uC218 \uC788\uC744
+      \uAC70\uC57C."
+  - speaker: "\uB8E8\uCE74"
+    text: "\uB3CC\uC544\uAC00\uC11C PC\uB85C \uC8FC\uBB38 \uB123\uC5B4. \uAC00\uBC29
+      \uAC1C\uC870\uBD80\uD130 \uC7A5\uBE44 \uAC15\uD654\uAE4C\uC9C0 \uC6EC\uB9CC\uD55C
+      \uAC74 \uB2E4 \uD574\uC904 \uC218 \uC788\uC73C\uB2C8\uAE4C."
+  - speaker: "\uB8E8\uCE74"
+    text: "\uB9C8\uBC95 \uC2A4\uD06C\uB864\uC774 \uC788\uC73C\uBA74 \uC7A5\uBE44\uC5D0
+      \uD6A8\uACFC\uB97C \uBD99\uC774\uB294 \uAC83\uB3C4 \uAC00\uB2A5\uD558\uACE0."
+  - speaker: "\uB8E8\uCE74"
+    text: "\uADF8\uB7FC \uBA3C\uC800 \uB3CC\uC544\uAC08\uAC8C. \uC5EC\uAE30\uC5D4
+      \uB354 \uC774\uC0C1 \uBA38\uBB34\uB974\uACE0 \uC2F6\uC9C0 \uC54A\uAC70\uB4E0."
+  - speaker: 
+    text: "[\uBA54\uC778 \uD018\uC2A4\uD2B8 2 - \u2018\uC0AC\uB77C\uC9C4 \uAE30\uC220\uC790\u2019
+      \uC644\uB8CC]"
+  - speaker: 
+    text: "[\uC7A5\uBE44 \uAC15\uD654 \uAE30\uB2A5 \uD574\uAE08]"
+  - speaker: 
+    text: "[\uAC00\uBC29 \uAC15\uD654 \uAE30\uB2A5 \uD574\uAE08]"
