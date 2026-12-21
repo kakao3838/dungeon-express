@@ -116590,6 +116590,10 @@ MonoBehaviour:
     sortingOrder: -70
     color: {r: 1, g: 1, b: 1, a: 1}
   sortingLayerName: Default
+  areaBackground: {fileID: -759424288331450244, guid: b5fd3a1a66511764a9516810ab207023, type: 3}
+  backgroundAreas:
+  - {fileID: 7700000001}
+  - {fileID: 7700000005}
   manualLayout: 0
   bakeWidth: 80
   manualCamOrigin: {x: 0, y: 0}
