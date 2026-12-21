@@ -639,7 +639,15 @@ public class TutorialManager : MonoBehaviour
         townActive = false;
         returnToTown = false;
         doorBusy = false;
-        scriptedLock = false;
+        // 시작 연출(사장 앞까지 자동으로 걷기) 도중에 건너뛰면 플레이어에 키 잠금과 자동 이동이 남아
+        // 계속 왼쪽으로 걸어가므로, 튜토리얼이 잡아 둔 플레이어와 지금 유지되는 플레이어 모두 풀어 줌
+        LockInput(false);
+        foreach (var controller in FindObjectsByType<PlayerController>(FindObjectsSortMode.None))
+        {
+            controller.InputLocked = false;
+            controller.ScriptedMove = 0f;
+        }
+        if (tutorialSlides != null && tutorialSlides.IsOpen) tutorialSlides.Close();
         CloseDialogue();
         HideKeyGuide();
         SetActive(choicePanel, false);
