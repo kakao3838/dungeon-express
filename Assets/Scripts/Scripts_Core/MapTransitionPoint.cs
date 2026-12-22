@@ -7,8 +7,8 @@ public class MapTransitionPoint : MonoBehaviour
 {
     public enum PointType
     {
-        [InspectorName("일반 (자동 이동)")] Normal = 0,
-        [InspectorName("상호작용 (F)")] Interact = 1
+        [InspectorName("일반(자동 이동)")] Normal = 0,
+        [InspectorName("상호작용(F)")] Interact = 1
     }
 
     private enum EntryDirection
@@ -22,7 +22,7 @@ public class MapTransitionPoint : MonoBehaviour
 
     [Header("맵 연결")]
     [SerializeField] private string connectionId;
-    [Tooltip("현재 두 종류 모두 접촉 시 자동 이동. F키 상호작용은 추후 구현 예정")]
+    [Tooltip("일반은 접촉 시, 상호작용은 범위 안에서 F를 누를 때 이동. 두 방식 모두 진입 방향 적용")]
     [SerializeField, InspectorName("포인트 종류")] private PointType pointType;
     [SerializeField] private Transform arrivalPoint;
     [SerializeField] private MapArea mapArea;
@@ -41,6 +41,8 @@ public class MapTransitionPoint : MonoBehaviour
     private static Image fadeOverlay;
     private Collider2D transitionCollider;
     private Rigidbody2D waitingForDirection;
+    private Rigidbody2D interactionBody;
+    private GameObject prompt;
     private float nextAllowedTransitionTime;
 
     private Vector2 EntryAxis => entryDirection switch
@@ -75,6 +77,8 @@ public class MapTransitionPoint : MonoBehaviour
 
     void OnDisable()
     {
+        interactionBody = null;
+        if (prompt != null) prompt.SetActive(false);
         waitingForDirection = null;
         if (activeTransition == this)
         {
@@ -91,6 +95,11 @@ public class MapTransitionPoint : MonoBehaviour
         if (!player.CompareTag("Player")) return;
 
         waitingForDirection = null;
+        if (pointType == PointType.Interact)
+        {
+            interactionBody = body;
+            return;
+        }
         if (!CanStartTransition()) return;
         if (entryDirection != EntryDirection.Any && (body == null || !MatchesDirection(body)))
         {
@@ -103,6 +112,12 @@ public class MapTransitionPoint : MonoBehaviour
 
     void OnTriggerStay2D(Collider2D other)
     {
+        if (pointType == PointType.Interact)
+        {
+            if (interactionBody == null && other.attachedRigidbody != null && other.attachedRigidbody.CompareTag("Player"))
+                interactionBody = other.attachedRigidbody;
+            return;
+        }
         // 방향이 맞지 않았던 진입만 재검사해 도착 직후 자동 왕복 방지
         if (waitingForDirection == null || other.attachedRigidbody != waitingForDirection ||
             !CanStartTransition() || !MatchesDirection(waitingForDirection)) return;
@@ -110,6 +125,33 @@ public class MapTransitionPoint : MonoBehaviour
         GameObject player = waitingForDirection.gameObject;
         waitingForDirection = null;
         TryTransition(player);
+    }
+
+    void Update()
+    {
+        // 플레이어 콜라이더가 여러 개여도 마지막 접촉이 끝날 때까지 유지
+        if (interactionBody != null && !interactionBody.IsTouching(transitionCollider))
+            interactionBody = null;
+
+        bool available = pointType == PointType.Interact && interactionBody != null &&
+            CanStartTransition() && InteractionInput.CanUseDoor &&
+            (entryDirection == EntryDirection.Any || MatchesDirection(interactionBody));
+
+        if (!available)
+        {
+            if (prompt != null && prompt.activeSelf) prompt.SetActive(false);
+            return;
+        }
+
+        if (prompt == null) prompt = InteractionInput.CreatePrompt(transform);
+        Bounds bounds = transitionCollider.bounds;
+        prompt.transform.position = new Vector3(bounds.center.x, bounds.max.y, transform.position.z);
+        if (!prompt.activeSelf) prompt.SetActive(true);
+        if (InteractionInput.Pressed)
+        {
+            prompt.SetActive(false);
+            TryTransition(interactionBody.gameObject);
+        }
     }
 
     bool CanStartTransition() =>
