@@ -76,7 +76,7 @@ public class MapTransitionPoint : MonoBehaviour
     {
         if (fadeOverlay == null) fadeOverlay = CreateFadeOverlay();
         activeTransition = this;
-        GamePause.Push();
+        GamePause.Push(preservePlayerMotion: true);
         try
         {
             fadeOverlay.gameObject.SetActive(true);
@@ -138,7 +138,6 @@ public class MapTransitionPoint : MonoBehaviour
             player.transform.position = new Vector3(target.position.x, target.position.y, player.transform.position.z);
             playerRigidbody.position = target.position;
             playerRigidbody.rotation = target.eulerAngles.z;
-            playerRigidbody.linearVelocity = Vector2.zero;
             playerRigidbody.angularVelocity = 0f;
         }
         else
