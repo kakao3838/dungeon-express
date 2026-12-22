@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 // 스토리에 쓰이는 NPC/오브젝트(레온, 영약 우물 등)입니다.
 // StoryManager가 "지금 상호작용할 수 있다"고 할 때만 가까이 가면 F 안내가 뜨고, F를 누르면 이야기가 진행됩니다.
@@ -18,10 +17,22 @@ public class StoryInteractable : MonoBehaviour
 
     private PlayerController player;
 
+    void Start()
+    {
+        // F 안내를 따로 만들어 두지 않은 NPC(프리팹에 이 컴포넌트만 붙인 경우)는 기본 안내를 스스로 만듦
+        if (promptRoot == null) promptRoot = InteractionInput.CreatePrompt(transform);
+    }
+
     void Update()
     {
         if (SaveSlotWindow.BlocksGameplayInput) return;
         var story = StoryManager.Instance;
+        // 이야기가 끝나서 사라져야 하는 오브젝트 (예: 메인 2를 마친 루카)
+        if (story != null && story.ShouldHide(interactionId))
+        {
+            gameObject.SetActive(false);
+            return;
+        }
         if (player == null) player = FindFirstObjectByType<PlayerController>();
 
         Bounds bounds = GetVisualBounds();
@@ -35,8 +46,7 @@ public class StoryInteractable : MonoBehaviour
         }
         if (!show) return;
 
-        var keyboard = Keyboard.current;
-        if (keyboard != null && keyboard.fKey.wasPressedThisFrame) story.HandleInteract(interactionId);
+        if (InteractionInput.Pressed) story.HandleInteract(interactionId);
     }
 
     // 이 오브젝트와 자식들의 스프라이트를 모두 감싼 범위 (스프라이트가 없으면 오브젝트 위치)

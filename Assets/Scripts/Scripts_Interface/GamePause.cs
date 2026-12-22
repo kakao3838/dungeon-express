@@ -21,7 +21,9 @@ public static class GamePause
         disabledInputs.Clear();
     }
 
-    public static void Push()
+    public static void Push() => Push(preservePlayerMotion: false);
+
+    public static void Push(bool preservePlayerMotion)
     {
         holders++;
         if (holders > 1) return;
@@ -32,8 +34,9 @@ public static class GamePause
 
         disabledInputs.Clear();
         var player = Object.FindFirstObjectByType<PlayerController>();
-        if (player != null) player.StopForMenu();
-        DisableIfEnabled(Object.FindFirstObjectByType<PlayerController>());
+        // 맵 전환 시 첫 물리 프레임에 사용할 이동 입력과 점프 유지 상태 보존
+        if (!preservePlayerMotion && player != null) player.StopForMenu();
+        DisableIfEnabled(player);
         DisableIfEnabled(Object.FindFirstObjectByType<PlayerAttack>());
         DisableIfEnabled(Object.FindFirstObjectByType<PlayerVineClimb>());
     }

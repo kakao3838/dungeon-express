@@ -575,7 +575,7 @@ public class PCBoardUI : MonoBehaviour
                 if (infoRowLabels[i] != null) infoRowLabels[i].text = InfoRowLabels[i];
                 infoRowValues[i].text = infoValues[i];
             }
-            if (detailBodyText != null) detailBodyText.text = quest.description;
+            if (detailBodyText != null) detailBodyText.text = WithTraits(quest.description, quest);
         }
         else if (detailBodyText != null)
         {
@@ -584,7 +584,7 @@ public class PCBoardUI : MonoBehaviour
             sb.Append("\n의뢰 물품  ").Append(infoValues[1]);
             sb.Append("\n의뢰 장소  ").Append(infoValues[2]);
             sb.Append("\n의뢰 보수  ").Append(infoValues[3]);
-            sb.Append("\n\n").Append(quest.description);
+            sb.Append("\n\n").Append(WithTraits(quest.description, quest));
             detailBodyText.text = sb.ToString();
         }
     }
@@ -626,6 +626,31 @@ public class PCBoardUI : MonoBehaviour
             if (req.item.itemType != ItemType.Normal && !string.IsNullOrEmpty(trait)) sb.Append(" (").Append(trait).Append(')');
         }
         return sb.Length > 0 ? sb.ToString() : "-";
+    }
+
+    // 의뢰 설명 아래에 "물품 특성" 설명을 붙임 (일반 물품만 있으면 그대로)
+    static string WithTraits(string description, QuestData quest)
+    {
+        string traits = FormatTraitDescriptions(quest);
+        return traits.Length == 0 ? description : description + "\n<size=82%>" + traits + "</size>";
+    }
+
+    // 의뢰 물품 특성을 한 줄씩 풀어서 보여줌 ("충격 주의: 낙하 및 강한 충격 시 품질 저하"). 일반 물품은 설명 없음
+    static string FormatTraitDescriptions(QuestData quest)
+    {
+        if (quest.requiredItems == null) return "";
+
+        var shown = new HashSet<ItemType>();
+        var sb = new StringBuilder();
+        foreach (var req in quest.requiredItems)
+        {
+            if (req.item == null || req.item.itemType == ItemType.Normal || !shown.Add(req.item.itemType)) continue;
+            string description = ItemData.GetTraitDescription(req.item.itemType);
+            if (string.IsNullOrEmpty(description)) continue;
+            if (sb.Length > 0) sb.Append('\n');
+            sb.Append(ItemData.GetTraitLabel(req.item.itemType)).Append(": ").Append(description);
+        }
+        return sb.ToString();
     }
 
     // 접수할 때 가방에 넣어 주는 물품 개수 (넣어 주지 않는 의뢰는 0)

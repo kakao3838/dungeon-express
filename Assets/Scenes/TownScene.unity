@@ -1428,15 +1428,19 @@ MonoBehaviour:
   leonMeet: {fileID: 11400000, guid: 346ee77fd34e7234ba62f2af4f4b6c6c, type: 2}
   leonTalk: {fileID: 11400000, guid: bd2a5ded53c7e8a4380b977deb595e64, type: 2}
   leonRemind: {fileID: 11400000, guid: 45ccfef7816e6f847956d0e43ca96426, type: 2}
+  bossMain2: {fileID: 11400000, guid: fde538582a080b44399aaa83aba324a5, type: 2}
+  lucaMeet: {fileID: 11400000, guid: 9c6d157b1b556884694e1489b2708365, type: 2}
   main11: {fileID: 11400000, guid: b19120914ff28e44b8fdc24b7eeaf9db, type: 2}
   main12:
   - {fileID: 11400000, guid: 6cff118216456304eb36ee93507d99b6, type: 2}
   - {fileID: 11400000, guid: d26fe16919881414ca76d966c84218ae, type: 2}
   - {fileID: 11400000, guid: 81239409c9933cc4886714390dd6317f, type: 2}
+  main2: {fileID: 11400000, guid: 2d487544ea4372e4b9532589db83ce0a, type: 2}
   elixir: {fileID: 11400000, guid: 6a2768e8c3b928647a00133140d76fd5, type: 2}
   deliveryPayout: 2000
   elixirCount: 3
   debugWarpToLeon: 0
+  main2OpensAfterElixir: 1
 --- !u!4 &311175219
 Transform:
   m_ObjectHideFlags: 0

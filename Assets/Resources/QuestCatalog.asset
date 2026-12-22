@@ -28,6 +28,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 6cff118216456304eb36ee93507d99b6, type: 2}
   - {fileID: 11400000, guid: d26fe16919881414ca76d966c84218ae, type: 2}
   - {fileID: 11400000, guid: 81239409c9933cc4886714390dd6317f, type: 2}
+  - {fileID: 11400000, guid: 2d487544ea4372e4b9532589db83ce0a, type: 2}
   pcQuests:
   - {fileID: 11400000, guid: 731a493b430cbe84da08f72ff628f7f9, type: 2}
   - {fileID: 11400000, guid: fb54e252aff24534581b39d743a9ad04, type: 2}

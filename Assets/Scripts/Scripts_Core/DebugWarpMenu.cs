@@ -75,6 +75,27 @@ public class DebugWarpMenu : MonoBehaviour
         }
 
         GUILayout.Space(8);
+        GUILayout.Label("Main Quest 2 (test)");
+        if (StoryManager.Instance != null && StoryManager.Instance.main2 != null)
+        {
+            if (GUILayout.Button("Skip to: talk to Boss -> get Main 2"))
+            {
+                StoryManager.Instance.DebugPrepareMain2(false);
+                SetOpen(false);
+                if (SceneManager.GetActiveScene().name != SaveFlowCoordinator.OfficeScene) SceneManager.LoadScene(SaveFlowCoordinator.OfficeScene);
+                return;
+            }
+            if (GUILayout.Button("Start Main 2 + go to Luca"))
+            {
+                StoryManager.Instance.DebugPrepareMain2(true);
+                SetOpen(false);
+                StartCoroutine(GoToLuca());
+                return;
+            }
+        }
+        else GUILayout.Label("(open the office scene first)");
+
+        GUILayout.Space(8);
         GUILayout.Label("Areas in " + SceneManager.GetActiveScene().name );
         scroll = GUILayout.BeginScrollView(scroll);
         if (spots.Count == 0) GUILayout.Label("(no areas)");
@@ -84,6 +105,28 @@ public class DebugWarpMenu : MonoBehaviour
         }
         GUILayout.EndScrollView();
         GUILayout.EndArea();
+    }
+
+    // 정글 던전을 열고(이미 열려 있으면 그대로) 루카 옆으로 이동
+    private System.Collections.IEnumerator GoToLuca()
+    {
+        const string jungle = "JungleDungeonScene";
+        if (SceneManager.GetActiveScene().name != jungle)
+        {
+            SceneManager.LoadScene(jungle);
+            yield return null;
+        }
+        for (int i = 0; i < 300; i++) // 씬과 플레이어가 준비될 때까지 최대 약 5초
+        {
+            yield return null;
+            StoryInteractable luca = null;
+            foreach (var story in FindObjectsByType<StoryInteractable>(FindObjectsSortMode.None))
+                if (story.interactionId == StoryManager.IdLuca) { luca = story; break; }
+            if (luca == null || FindFirstObjectByType<PlayerController>() == null) continue;
+            WarpTo(luca.transform.position + new Vector3(-1.4f, 0.5f, 0f));
+            yield break;
+        }
+        Debug.LogWarning("[DebugWarpMenu] 루카를 찾지 못했어요 (메인 2를 이미 끝냈으면 루카는 사라져 있어요).");
     }
 
     private void WarpTo(Vector3 position)

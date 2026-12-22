@@ -1,7 +1,5 @@
 using UnityEngine;
 using System.Collections.Generic;
-using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
 
 // 던전 입장 문입니다. Box Collider 2D + Is Trigger를 추가하고 배치하세요.
 public class DungeonDoorTrigger : MonoBehaviour
@@ -42,13 +40,8 @@ public class DungeonDoorTrigger : MonoBehaviour
 
     void Update()
     {
-        if (SaveSlotWindow.BlocksGameplayInput) return;
-        if (GamePause.IsPaused || MenuManager.IsMenuOpen || TutorialManager.InputLocked) return;
-        if (NPCDialogueMenu.Instance != null && NPCDialogueMenu.Instance.IsOpen) return;
-        if (!IsPlayerInRange) return;
-
-        var keyboard = Keyboard.current;
-        if (keyboard != null && keyboard.fKey.wasPressedThisFrame)
+        if (!InteractionInput.CanUseDoor || !IsPlayerInRange) return;
+        if (InteractionInput.Pressed)
         {
             // 던전 선택창(TutorialManager)을 거쳐서 입장. 튜토리얼 중에는 의뢰를 접수해야 열림
             if (TutorialManager.Instance != null && TutorialManager.Instance.HandleDoorInteract(sceneToLoad)) return;

@@ -96,6 +96,9 @@ MonoBehaviour:
   arrivalPoint: {fileID: 4627335525997345739}
   mapArea: {fileID: 0}
   transitionLockDuration: 0.2
+  fadeOutDuration: 0.15
+  blackoutDuration: 0.05
+  fadeInDuration: 0.2
 --- !u!1 &8613774530452765584
 GameObject:
   m_ObjectHideFlags: 0
