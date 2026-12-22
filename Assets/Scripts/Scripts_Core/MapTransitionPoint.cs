@@ -5,6 +5,12 @@ using UnityEngine.UI;
 [RequireComponent(typeof(Collider2D))]
 public class MapTransitionPoint : MonoBehaviour
 {
+    public enum PointType
+    {
+        [InspectorName("일반 (자동 이동)")] Normal = 0,
+        [InspectorName("상호작용 (F)")] Interact = 1
+    }
+
     private enum EntryDirection
     {
         [InspectorName("제한 없음")] Any,
@@ -16,6 +22,8 @@ public class MapTransitionPoint : MonoBehaviour
 
     [Header("맵 연결")]
     [SerializeField] private string connectionId;
+    [Tooltip("현재 두 종류 모두 접촉 시 자동 이동. F키 상호작용은 추후 구현 예정")]
+    [SerializeField, InspectorName("포인트 종류")] private PointType pointType;
     [SerializeField] private Transform arrivalPoint;
     [SerializeField] private MapArea mapArea;
 
@@ -45,6 +53,7 @@ public class MapTransitionPoint : MonoBehaviour
     };
 
     public string ConnectionId => connectionId;
+    public PointType Type => pointType;
     public Transform ArrivalPoint => arrivalPoint != null ? arrivalPoint : transform;
     public MapArea MapArea => mapArea;
 
