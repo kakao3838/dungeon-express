@@ -1769,7 +1769,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5591048505576487810, guid: af6ce28385a306c4ab30c59e9e03ac6c, type: 3}
       propertyPath: connectionId
-      value: 172162
+      value: 162172
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -10584,7 +10584,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5591048505576487810, guid: af6ce28385a306c4ab30c59e9e03ac6c, type: 3}
       propertyPath: connectionId
-      value: 15163
+      value: 15161
       objectReference: {fileID: 0}
     - target: {fileID: 6182410400717728228, guid: af6ce28385a306c4ab30c59e9e03ac6c, type: 3}
       propertyPath: m_Size.x
