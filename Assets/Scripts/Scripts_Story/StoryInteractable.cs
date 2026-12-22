@@ -1,7 +1,4 @@
-using TMPro;
 using UnityEngine;
-using UnityEngine.InputSystem;
-using UnityEngine.UI;
 
 // 스토리에 쓰이는 NPC/오브젝트(레온, 영약 우물 등)입니다.
 // StoryManager가 "지금 상호작용할 수 있다"고 할 때만 가까이 가면 F 안내가 뜨고, F를 누르면 이야기가 진행됩니다.
@@ -23,7 +20,7 @@ public class StoryInteractable : MonoBehaviour
     void Start()
     {
         // F 안내를 따로 만들어 두지 않은 NPC(프리팹에 이 컴포넌트만 붙인 경우)는 기본 안내를 스스로 만듦
-        if (promptRoot == null) promptRoot = CreateDefaultPrompt();
+        if (promptRoot == null) promptRoot = InteractionInput.CreatePrompt(transform);
     }
 
     void Update()
@@ -49,44 +46,7 @@ public class StoryInteractable : MonoBehaviour
         }
         if (!show) return;
 
-        var keyboard = Keyboard.current;
-        if (keyboard != null && keyboard.fKey.wasPressedThisFrame) story.HandleInteract(interactionId);
-    }
-
-    // 레온 등 씬에 만들어 둔 F 안내와 같은 모양 (흰 상자 + 굵은 "F")
-    GameObject CreateDefaultPrompt()
-    {
-        var root = new GameObject("Prompt", typeof(RectTransform), typeof(Canvas), typeof(CanvasRenderer), typeof(Image), typeof(Outline));
-        root.transform.SetParent(transform, false);
-        var rect = (RectTransform)root.transform;
-        rect.sizeDelta = new Vector2(90f, 90f);
-        // 부모(예: 크기 0.15인 NPC 프리팹)의 배율을 상쇄해서 어떤 NPC에서든 같은 크기로 보이게 함
-        float parentScale = Mathf.Max(0.0001f, Mathf.Abs(transform.lossyScale.x));
-        rect.localScale = new Vector3(0.01f / parentScale, 0.01f / Mathf.Max(0.0001f, Mathf.Abs(transform.lossyScale.y)), 1f);
-        var canvas = root.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.WorldSpace;
-        canvas.sortingOrder = 50;
-        root.GetComponent<Image>().raycastTarget = false;
-        var outline = root.GetComponent<Outline>();
-        outline.effectColor = new Color(0.1f, 0.1f, 0.1f, 1f);
-        outline.effectDistance = new Vector2(3f, -3f);
-
-        var labelObject = new GameObject("Label", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
-        labelObject.transform.SetParent(root.transform, false);
-        var labelRect = (RectTransform)labelObject.transform;
-        labelRect.anchorMin = Vector2.zero;
-        labelRect.anchorMax = Vector2.one;
-        labelRect.offsetMin = labelRect.offsetMax = Vector2.zero;
-        var label = labelObject.GetComponent<TextMeshProUGUI>();
-        label.text = "F";
-        label.fontSize = 56f;
-        label.fontStyle = FontStyles.Bold;
-        label.alignment = TextAlignmentOptions.Center;
-        label.color = new Color(0.1f, 0.1f, 0.1f, 1f);
-        label.raycastTarget = false;
-
-        root.SetActive(false);
-        return root;
+        if (InteractionInput.Pressed) story.HandleInteract(interactionId);
     }
 
     // 이 오브젝트와 자식들의 스프라이트를 모두 감싼 범위 (스프라이트가 없으면 오브젝트 위치)
