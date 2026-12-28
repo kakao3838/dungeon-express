@@ -30,10 +30,17 @@ public class ParallaxBackground : MonoBehaviour
         public float gap = 0f; // 반복되는 스프라이트 사이 간격
         public int sortingOrder = -100;
         public Color color = Color.white;
+
+        [Tooltip("켜면 하나 건너 하나씩 좌우로 뒤집어서 반복 (나무 가지가 서로 이어져 아치처럼 보임)")]
+        public bool flipAlternate;
+        [Tooltip("켜면 그림 모양은 그대로 두고 색을 Color로 덮음 (같은 나무 그림을 다른 색으로 겹칠 때)")]
+        public bool flatColor;
     }
 
     public List<Layer> layers = new List<Layer>();
     public string sortingLayerName = "Default";
+    [Tooltip("색 덮기(flatColor) 레이어에 쓰는 머티리얼 (Materials/SpriteFlatColor)")]
+    public Material flatColorMaterial;
 
     [SerializeField] private Sprite areaBackground;
     [SerializeField] private MapArea[] backgroundAreas;
@@ -131,6 +138,7 @@ public class ParallaxBackground : MonoBehaviour
                 sr.sortingOrder = layer.sortingOrder;
                 sr.color = layer.color;
                 sr.sprite = layer.sprites[0];
+                ApplyFlatColor(sr, layer);
 
                 if (layer.coverCamera)
                 {
@@ -145,6 +153,17 @@ public class ParallaxBackground : MonoBehaviour
                 pool.Add(sr);
             }
         }
+    }
+
+    // 색 덮기 레이어: 전용 머티리얼을 쓰고 레이어 Color를 그 색으로 넘김
+    void ApplyFlatColor(SpriteRenderer sr, Layer layer)
+    {
+        if (!layer.flatColor || flatColorMaterial == null) return;
+        sr.sharedMaterial = flatColorMaterial;
+        var block = new MaterialPropertyBlock();
+        sr.GetPropertyBlock(block);
+        block.SetColor("_FlatColor", layer.color);
+        sr.SetPropertyBlock(block);
     }
 
     void LateUpdate()
@@ -192,6 +211,7 @@ public class ParallaxBackground : MonoBehaviour
                 int spriteIndex = ((index % layer.sprites.Length) + layer.sprites.Length) % layer.sprites.Length;
                 Sprite sprite = layer.sprites[spriteIndex];
                 pool[i].sprite = sprite;
+                pool[i].flipX = layer.flipAlternate && (index & 1) != 0;
 
                 // 스프라이트마다 높이가 다를 수 있어서 각자 아랫면을 기준으로 맞춤
                 float tileY = layer.alignToBottom
@@ -284,6 +304,7 @@ public class ParallaxBackground : MonoBehaviour
                 int index = first + i;
                 Sprite sprite = layer.sprites[((index % layer.sprites.Length) + layer.sprites.Length) % layer.sprites.Length];
                 var sr = CreateTile(holder, layer, sprite, layer.name + "_" + i);
+                sr.flipX = layer.flipAlternate && (index & 1) != 0;
                 float tileY = layer.alignToBottom
                     ? viewBottom + sprite.bounds.extents.y * layer.scale + layer.yOffset
                     : camPos.y + layer.yOffset;
@@ -307,6 +328,7 @@ public class ParallaxBackground : MonoBehaviour
         sr.sortingOrder = layer.sortingOrder;
         sr.color = layer.color;
         sr.sprite = sprite;
+        ApplyFlatColor(sr, layer);
         return sr;
     }
 
