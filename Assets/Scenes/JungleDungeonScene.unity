@@ -133198,6 +133198,21 @@ MonoBehaviour:
     gap: 0
     sortingOrder: -100
     color: {r: 1, g: 1, b: 1, a: 1}
+    flipAlternate: 0
+    flatColor: 0
+  - name: FarTrees
+    sprites:
+    - {fileID: -1552643184805841607, guid: 9130e91203f0e3b4d9414479ad30b900, type: 3}
+    cameraFollow: 0.8
+    coverCamera: 0
+    alignToBottom: 1
+    scale: 1.25
+    yOffset: -2.1
+    gap: -3.16
+    sortingOrder: -97
+    color: {r: 0.5176471, g: 0.7764706, b: 0.7058824, a: 1}
+    flipAlternate: 1
+    flatColor: 1
   - name: Bushes
     sprites:
     - {fileID: 6640646696292004818, guid: 62f4a6ef116f3e741a3efba5a6db32b7, type: 3}
@@ -133210,29 +133225,36 @@ MonoBehaviour:
     gap: 0
     sortingOrder: -95
     color: {r: 1, g: 1, b: 1, a: 1}
-  - name: FarTrees
+    flipAlternate: 0
+    flatColor: 0
+  - name: MidTrees
     sprites:
     - {fileID: -1552643184805841607, guid: 9130e91203f0e3b4d9414479ad30b900, type: 3}
-    cameraFollow: 0.8
+    cameraFollow: 0.6
     coverCamera: 0
     alignToBottom: 1
-    scale: 1
-    yOffset: 0
-    gap: 2
+    scale: 1.2
+    yOffset: -2.75
+    gap: -4.28
     sortingOrder: -90
-    color: {r: 1, g: 1, b: 1, a: 0.55}
+    color: {r: 0.42352942, g: 0.6666667, b: 0.5568628, a: 1}
+    flipAlternate: 1
+    flatColor: 1
   - name: NearTrees
     sprites:
     - {fileID: -1284339350261247425, guid: 085bdb32ff896d64db1a18e8cbf29277, type: 3}
     cameraFollow: 0.45
     coverCamera: 0
     alignToBottom: 1
-    scale: 1
-    yOffset: 0
-    gap: 5
+    scale: 1.2
+    yOffset: -2.75
+    gap: -0.21
     sortingOrder: -70
-    color: {r: 1, g: 1, b: 1, a: 1}
+    color: {r: 0.2509804, g: 0.43529412, b: 0.48235294, a: 1}
+    flipAlternate: 1
+    flatColor: 1
   sortingLayerName: Default
+  flatColorMaterial: {fileID: 2100000, guid: 128797fb1d3f0724bb5fa7257e7492d6, type: 2}
   areaBackground: {fileID: -759424288331450244, guid: b5fd3a1a66511764a9516810ab207023, type: 3}
   backgroundAreas:
   - {fileID: 7700000001}
