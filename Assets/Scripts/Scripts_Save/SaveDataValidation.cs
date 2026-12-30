@@ -31,6 +31,7 @@ public static class SaveDataValidation
         ValidateItems(data.items);
         ValidateItems(data.lostItems);
         ValidateScrolls(data);
+        ValidateBagUpgrades(data);
         var active = UniqueIds(data.activeQuestIds);
         var completed = UniqueIds(data.completedQuestIds);
         var pinned = data.pinnedQuestIds != null
@@ -57,6 +58,17 @@ public static class SaveDataValidation
         foreach (var item in items)
             if (item == null || string.IsNullOrWhiteSpace(item.itemId) ||
                 item.quality < 0 || item.quality > Inventory.FullQuality) Fail("Invalid inventory item.");
+    }
+
+    private static void ValidateBagUpgrades(SaveData data)
+    {
+        if (data.bagUpgrades == null) return;
+        var used = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var entry in data.bagUpgrades)
+            if (entry == null || entry.slot < 0 || entry.slot >= Math.Min(data.maxSlots, BagUpgradeRules.MaxSlots) ||
+                !Enum.IsDefined(typeof(BagSlotEffect), entry.effect) ||
+                entry.level < 1 || entry.level > BagUpgradeRules.MaxLevel ||
+                !used.Add(entry.slot + "/" + entry.effect)) Fail("Invalid bag upgrade.");
     }
 
     private static void ValidateScrolls(SaveData data)

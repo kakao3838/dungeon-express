@@ -31,6 +31,8 @@ public static class SaveDataRestorer
         ResolvedState state = Resolve(data, items, catalog);
 
         inventory.RestoreSaveState(data.maxSlots, data.qualityLossMultiplier, state.Bag, state.Lost);
+        if (data.bagUpgrades != null)
+            foreach (var entry in data.bagUpgrades) inventory.RestoreSlotLevel(entry.slot, entry.effect, entry.level);
         wallet.RestoreSaveState(data.gold);
         PlayerScrolls scrolls = inventory.GetComponent<PlayerScrolls>();
         PlayerEquipment equipment = inventory.GetComponent<PlayerEquipment>();

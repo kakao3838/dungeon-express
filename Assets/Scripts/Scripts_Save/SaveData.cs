@@ -24,6 +24,9 @@ public class SaveData
     public int maxSlots = 2;
     public float qualityLossMultiplier = 1f;
 
+    // 가방 칸 강화 (강화한 것만). 이전 버전 저장 파일에는 없어서 빈 목록으로 읽힘
+    public List<SavedBagUpgrade> bagUpgrades = new List<SavedBagUpgrade>();
+
     // 목록 순서가 가방 칸 순서. 한 항목은 아이템 한 개.
     public List<SavedItem> items = new List<SavedItem>();
 
@@ -65,6 +68,15 @@ public class SavedItem
     // 가방: Inventory.GetQuality(index)
     // 분실물: LostItem.quality
     public int quality = 100;
+}
+
+// 가방 칸 하나에 건 강화 효과 하나
+[Serializable]
+public class SavedBagUpgrade
+{
+    public int slot; // 가방 칸 번호 (0부터)
+    public BagSlotEffect effect;
+    public int level;
 }
 
 // 장착 중인 장비

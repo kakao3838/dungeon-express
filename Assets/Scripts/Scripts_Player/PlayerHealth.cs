@@ -209,7 +209,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         var inventory = GetComponent<Inventory>();
         if (inventory == null) return;
 
-        inventory.ReduceQuality(item => QualityRules.LossFor(item, heartsLost, cause));
+        inventory.ReduceQuality(item => QualityRules.LossFor(item, heartsLost, cause), cause);
     }
 
     public void Heal(int amount)

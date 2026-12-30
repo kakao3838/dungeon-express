@@ -104,6 +104,12 @@ public class DebugWarpMenu : MonoBehaviour
             StartCoroutine(OpenScrollEnchant());
             return;
         }
+        else if (GUILayout.Button("Open PC bag upgrade (+1000 gold)"))
+        {
+            SetOpen(false);
+            StartCoroutine(OpenBagUpgrade());
+            return;
+        }
 
         GUILayout.Space(8);
         GUILayout.Label("Areas in " + SceneManager.GetActiveScene().name );
@@ -155,6 +161,32 @@ public class DebugWarpMenu : MonoBehaviour
         // 화염저항은 헬멧용이라, 헬멧을 골라서 목록에 바로 보이게 함
         var enchant = board.GetComponentInChildren<ScrollEnchantUI>();
         if (enchant != null) enchant.SelectGear(EquipSlotType.Head);
+    }
+
+    // 골드를 1000 주고 사무실 PC의 가방 강화 탭을 엶
+    private System.Collections.IEnumerator OpenBagUpgrade()
+    {
+        if (StoryManager.Instance != null) StoryManager.Instance.DebugPrepareMain2(false);
+        if (SceneManager.GetActiveScene().name != SaveFlowCoordinator.OfficeScene)
+            SceneManager.LoadScene(SaveFlowCoordinator.OfficeScene);
+
+        PCBoardUI board = null;
+        PlayerWallet wallet = null;
+        for (int i = 0; i < 300 && (board == null || wallet == null); i++) // 씬이 준비될 때까지 최대 약 5초
+        {
+            yield return null;
+            board = FindFirstObjectByType<PCBoardUI>();
+            wallet = FindFirstObjectByType<PlayerWallet>();
+        }
+        if (board == null || wallet == null || QuestManager.Instance == null)
+        {
+            Debug.LogWarning("[DebugWarpMenu] PC 화면이나 플레이어를 찾지 못했어요.");
+            yield break;
+        }
+        wallet.AddGold(1000);
+        QuestManager.Instance.SetFlag(QuestManager.FlagBagUpgrade);
+        if (!board.IsOpen) board.Open();
+        board.ShowBagTab();
     }
 
     // 정글 던전을 열고(이미 열려 있으면 그대로) 루카 옆으로 이동

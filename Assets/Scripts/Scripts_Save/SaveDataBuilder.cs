@@ -69,6 +69,13 @@ public static class SaveDataBuilder
             });
         }
 
+        for (int slot = 0; slot < BagUpgradeRules.MaxSlots; slot++)
+            foreach (BagSlotEffect effect in Enum.GetValues(typeof(BagSlotEffect)))
+            {
+                int level = inventory.GetSlotLevel(slot, effect);
+                if (level > 0) data.bagUpgrades.Add(new SavedBagUpgrade { slot = slot, effect = effect, level = level });
+            }
+
         CaptureScrolls(data, inventory);
 
         // 진행 중 의뢰: 순서 유지

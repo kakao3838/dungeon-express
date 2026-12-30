@@ -90,6 +90,7 @@ public class PCBoardUI : MonoBehaviour
     private GameObject redesignEquipFrame;
     private GameObject redesignBagFrame;
     private Image redesignHomeBackground;
+    private bool hasBagScreen;     // 가방 강화 화면(BagUpgradeUI)이 만들어져 있는지
     private bool hasEnchantScreen; // 장비 강화 화면(ScrollEnchantUI)이 만들어져 있는지
     private Transform redesignTabRoot;
     private Transform redesignCloseRoot;
@@ -152,6 +153,7 @@ public class PCBoardUI : MonoBehaviour
         redesignRequestFrame = requestFrame.gameObject;
         redesignEquipFrame = equipFrame.gameObject;
         redesignBagFrame = bagFrame.gameObject;
+        hasBagScreen = bagFrame.GetComponent<BagUpgradeUI>() != null;
         hasEnchantScreen = equipFrame.GetComponent<ScrollEnchantUI>() != null;
         redesignHomeBackground = homeFrame.Find("Img") != null
             ? homeFrame.Find("Img").GetComponent<Image>()
@@ -367,6 +369,11 @@ public class PCBoardUI : MonoBehaviour
         if (IsOpen) ShowTab(1);
     }
 
+    public void ShowBagTab()
+    {
+        if (IsOpen) ShowTab(2);
+    }
+
     public void Close()
     {
         if (!IsOpen) return;
@@ -480,7 +487,7 @@ public class PCBoardUI : MonoBehaviour
         if (equipContent != null) equipContent.SetActive(tab == 1);
         if (bagContent != null) bagContent.SetActive(tab == 2);
         if (equipContentText != null) equipContentText.text = hasEnchantScreen ? "" : "장비 강화는 준비 중입니다.";
-        if (bagContentText != null) bagContentText.text = "가방 강화는 준비 중입니다.";
+        if (bagContentText != null) bagContentText.text = hasBagScreen ? "" : "가방 강화는 준비 중입니다.";
 
         if (tabHighlights != null)
         {
