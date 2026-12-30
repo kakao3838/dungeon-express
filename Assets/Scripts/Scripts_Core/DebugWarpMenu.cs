@@ -96,6 +96,22 @@ public class DebugWarpMenu : MonoBehaviour
         else GUILayout.Label("(open the office scene first)");
 
         GUILayout.Space(8);
+        GUILayout.Label("Magic scroll (test)");
+        if (FindFirstObjectByType<PlayerScrolls>() == null) GUILayout.Label("(open the office scene first)");
+        else if (GUILayout.Button("Open PC equip upgrade (fire scroll in hand)"))
+        {
+            SetOpen(false);
+            StartCoroutine(OpenScrollEnchant());
+            return;
+        }
+        else if (GUILayout.Button("Open PC bag upgrade (+1000 gold)"))
+        {
+            SetOpen(false);
+            StartCoroutine(OpenBagUpgrade());
+            return;
+        }
+
+        GUILayout.Space(8);
         GUILayout.Label("Areas in " + SceneManager.GetActiveScene().name );
         scroll = GUILayout.BeginScrollView(scroll);
         if (spots.Count == 0) GUILayout.Label("(no areas)");
@@ -105,6 +121,72 @@ public class DebugWarpMenu : MonoBehaviour
         }
         GUILayout.EndScrollView();
         GUILayout.EndArea();
+    }
+
+    // 화염저항 스크롤을 가지고만 있고 장비에는 안 붙인 상태로 만든 뒤, 사무실 PC의 장비 강화 탭을 엶
+    // (여러 번 눌러도 매번 같은 상태에서 시작하도록 붙어 있던 화염저항은 떼어 냄)
+    private System.Collections.IEnumerator OpenScrollEnchant()
+    {
+        // 튜토리얼이나 메인 1-1 연출이 PC 화면과 겹치지 않게 먼저 끝난 상태로 만듦
+        if (StoryManager.Instance != null) StoryManager.Instance.DebugPrepareMain2(false);
+        if (SceneManager.GetActiveScene().name != SaveFlowCoordinator.OfficeScene)
+            SceneManager.LoadScene(SaveFlowCoordinator.OfficeScene);
+
+        PCBoardUI board = null;
+        PlayerEquipment equipment = null;
+        for (int i = 0; i < 300 && (board == null || equipment == null); i++) // 씬이 준비될 때까지 최대 약 5초
+        {
+            yield return null;
+            board = FindFirstObjectByType<PCBoardUI>();
+            equipment = FindFirstObjectByType<PlayerEquipment>();
+        }
+        var catalog = ScrollCatalog.Load();
+        var fire = catalog != null ? catalog.FindById("scroll_fire_resist") : null;
+        var scrollStore = equipment != null ? equipment.GetComponent<PlayerScrolls>() : null;
+        if (board == null || scrollStore == null || fire == null || QuestManager.Instance == null)
+        {
+            Debug.LogWarning("[DebugWarpMenu] PC 화면이나 화염저항 스크롤을 찾지 못했어요.");
+            yield break;
+        }
+
+        foreach (EquipSlotType slot in System.Enum.GetValues(typeof(EquipSlotType)))
+            for (int i = 0; i < PlayerEquipment.ScrollSlotsPerEquipment; i++)
+                if (equipment.GetScroll(slot, i) == fire) equipment.RestoreScroll(slot, i, null);
+        equipment.NotifySaveRestored(); // 태블릿 장비 화면도 새로 그림
+        if (scrollStore.GetCount(fire) == 0) scrollStore.Add(fire);
+
+        QuestManager.Instance.SetFlag(QuestManager.FlagEquipmentUpgrade);
+        if (!board.IsOpen) board.Open();
+        board.ShowEquipTab();
+        // 화염저항은 헬멧용이라, 헬멧을 골라서 목록에 바로 보이게 함
+        var enchant = board.GetComponentInChildren<ScrollEnchantUI>();
+        if (enchant != null) enchant.SelectGear(EquipSlotType.Head);
+    }
+
+    // 골드를 1000 주고 사무실 PC의 가방 강화 탭을 엶
+    private System.Collections.IEnumerator OpenBagUpgrade()
+    {
+        if (StoryManager.Instance != null) StoryManager.Instance.DebugPrepareMain2(false);
+        if (SceneManager.GetActiveScene().name != SaveFlowCoordinator.OfficeScene)
+            SceneManager.LoadScene(SaveFlowCoordinator.OfficeScene);
+
+        PCBoardUI board = null;
+        PlayerWallet wallet = null;
+        for (int i = 0; i < 300 && (board == null || wallet == null); i++) // 씬이 준비될 때까지 최대 약 5초
+        {
+            yield return null;
+            board = FindFirstObjectByType<PCBoardUI>();
+            wallet = FindFirstObjectByType<PlayerWallet>();
+        }
+        if (board == null || wallet == null || QuestManager.Instance == null)
+        {
+            Debug.LogWarning("[DebugWarpMenu] PC 화면이나 플레이어를 찾지 못했어요.");
+            yield break;
+        }
+        wallet.AddGold(1000);
+        QuestManager.Instance.SetFlag(QuestManager.FlagBagUpgrade);
+        if (!board.IsOpen) board.Open();
+        board.ShowBagTab();
     }
 
     // 정글 던전을 열고(이미 열려 있으면 그대로) 루카 옆으로 이동

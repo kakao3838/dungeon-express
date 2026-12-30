@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// ÇÃ·¹ÀÌ¾î°¡ °¡Áø ¸¶¹ı ½ºÅ©·Ñ(Á¾·ùº° °³¼ö)°ú ÀÌ¹Ì ¿¬ »óÀÚ ¸ñ·Ï. (Player¿¡ ºÎÂø)
-// ½ºÅ©·ÑÀº ¹è¼Û ¹°Ç°ÀÌ ¾Æ´Ï¶ó¼­ °¡¹æ(Inventory) Ä­À» Â÷ÁöÇÏÁö ¾Ê´Â´Ù.
+// í”Œë ˆì´ì–´ê°€ ê°€ì§„ ë§ˆë²• ìŠ¤í¬ë¡¤(ì¢…ë¥˜ë³„ ê°œìˆ˜)ê³¼ ì´ë¯¸ ì—° ìƒì ëª©ë¡. (Playerì— ë¶€ì°©)
+// ìŠ¤í¬ë¡¤ì€ ë°°ì†¡ ë¬¼í’ˆì´ ì•„ë‹ˆë¼ì„œ ê°€ë°©(Inventory) ì¹¸ì„ ì°¨ì§€í•˜ì§€ ì•ŠëŠ”ë‹¤.
 public class PlayerScrolls : MonoBehaviour
 {
     private readonly Dictionary<MagicScrollData, int> counts = new Dictionary<MagicScrollData, int>();
@@ -11,7 +11,7 @@ public class PlayerScrolls : MonoBehaviour
 
     public event Action OnScrollsChanged;
 
-    // Àåºñ °­È­ È­¸é¿¡¼­ º¸¿©ÁÙ ¸ñ·Ï (´Ù ¾´ ½ºÅ©·ÑÀº ¸ñ·Ï¿¡¼­ ºüÁü)
+    // ì¥ë¹„ ê°•í™” í™”ë©´ì—ì„œ ë³´ì—¬ì¤„ ëª©ë¡ (ë‹¤ ì“´ ìŠ¤í¬ë¡¤ì€ ëª©ë¡ì—ì„œ ë¹ ì§)
     public IEnumerable<KeyValuePair<MagicScrollData, int>> All => counts;
 
     public int GetCount(MagicScrollData scroll)
@@ -24,11 +24,11 @@ public class PlayerScrolls : MonoBehaviour
     {
         if (scroll == null || amount <= 0) return;
         counts[scroll] = GetCount(scroll) + amount;
-        Debug.Log("½ºÅ©·Ñ È¹µæ: " + scroll.scrollName + " (º¸À¯ " + counts[scroll] + "°³)"); // È®ÀÎ¿ë, ³ªÁß¿¡ Áö¿öµµ µÊ
+        Debug.Log("ìŠ¤í¬ë¡¤ íšë“: " + scroll.scrollName + " (ë³´ìœ  " + counts[scroll] + "ê°œ)"); // í™•ì¸ìš©, ë‚˜ì¤‘ì— ì§€ì›Œë„ ë¨
         OnScrollsChanged?.Invoke();
     }
 
-    // °­È­¿¡ ¾µ ¶§ È£Ãâ (°­È­ È­¸éÀ» ¸¸µé ¶§ »ç¿ë)
+    // ê°•í™”ì— ì“¸ ë•Œ í˜¸ì¶œ (ê°•í™” í™”ë©´ì„ ë§Œë“¤ ë•Œ ì‚¬ìš©)
     public bool Spend(MagicScrollData scroll, int amount = 1)
     {
         if (GetCount(scroll) < amount) return false;
@@ -44,4 +44,18 @@ public class PlayerScrolls : MonoBehaviour
     {
         if (!string.IsNullOrEmpty(chestId)) openedChests.Add(chestId);
     }
+
+    // ---------- ì €ì¥ ----------
+
+    public IEnumerable<string> OpenedChests => openedChests;
+
+    public void RestoreSaveState(IEnumerable<KeyValuePair<MagicScrollData, int>> savedCounts, IEnumerable<string> savedChests)
+    {
+        counts.Clear();
+        foreach (var entry in savedCounts) counts[entry.Key] = entry.Value;
+        openedChests.Clear();
+        foreach (string id in savedChests) MarkChestOpened(id);
+    }
+
+    public void NotifySaveRestored() => OnScrollsChanged?.Invoke();
 }

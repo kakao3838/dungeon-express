@@ -69,6 +69,15 @@ public static class SaveDataBuilder
             });
         }
 
+        for (int slot = 0; slot < BagUpgradeRules.MaxSlots; slot++)
+            foreach (BagSlotEffect effect in Enum.GetValues(typeof(BagSlotEffect)))
+            {
+                int level = inventory.GetSlotLevel(slot, effect);
+                if (level > 0) data.bagUpgrades.Add(new SavedBagUpgrade { slot = slot, effect = effect, level = level });
+            }
+
+        CaptureScrolls(data, inventory);
+
         // 진행 중 의뢰: 순서 유지
         foreach (QuestData quest in questManager.activeQuests)
         {
@@ -109,6 +118,33 @@ public static class SaveDataBuilder
         data.dungeonGuideShown = TutorialManager.Instance != null && TutorialManager.Instance.DungeonGuideShown;
         CaptureChapter(data, questManager);
         return data;
+    }
+
+    // 가진 스크롤, 장비에 붙인 스크롤, 연 상자 (Inventory와 같은 Player 오브젝트에 붙어 있음)
+    private static void CaptureScrolls(SaveData data, Inventory inventory)
+    {
+        PlayerScrolls store = inventory.GetComponent<PlayerScrolls>();
+        PlayerEquipment equipment = inventory.GetComponent<PlayerEquipment>();
+        ScrollCatalog catalog = ScrollCatalog.Load();
+        if (catalog == null)
+            throw new InvalidOperationException("Resources/ScrollCatalog is missing.");
+
+        if (store != null)
+        {
+            foreach (var entry in store.All)
+                data.scrolls.Add(new SavedScroll { scrollId = catalog.RequireId(entry.Key), count = entry.Value });
+            data.openedChestIds.AddRange(store.OpenedChests);
+            data.openedChestIds.Sort(StringComparer.Ordinal);
+        }
+
+        if (equipment == null) return;
+        foreach (EquipSlotType slot in Enum.GetValues(typeof(EquipSlotType)))
+            for (int i = 0; i < PlayerEquipment.ScrollSlotsPerEquipment; i++)
+            {
+                MagicScrollData scroll = equipment.GetScroll(slot, i);
+                if (scroll != null)
+                    data.attachedScrolls.Add(new SavedAttachedScroll { slotType = slot, index = i, scrollId = catalog.RequireId(scroll) });
+            }
     }
 
     private static string RequireItemId(ItemData item, ItemCatalog catalog)

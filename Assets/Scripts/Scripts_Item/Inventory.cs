@@ -25,6 +25,9 @@ public class Inventory : MonoBehaviour
     // items와 같은 순서로 아이템 하나하나의 품질(%)을 들고 있음 (같은 종류의 물품도 품질이 서로 다를 수 있음)
     private readonly List<int> qualities = new List<int>();
 
+    // 가방 칸마다 건 강화 단계 [칸, 효과]. 물품이 아니라 칸에 붙어 있음
+    private readonly int[,] slotUpgrades = new int[BagUpgradeRules.MaxSlots, BagUpgradeRules.EffectCount];
+
     // UI가 이 이벤트를 구독해서 슬롯 표시를 갱신하면 됨 (아이템 추가/제거와 품질 변화 모두에서 호출됨)
     public event Action OnInventoryChanged;
 
@@ -44,6 +47,7 @@ public class Inventory : MonoBehaviour
         items.Clear();
         qualities.Clear();
         lostItems.Clear();
+        Array.Clear(slotUpgrades, 0, slotUpgrades.Length);
         foreach (var entry in restoredItems)
         {
             items.Add(entry.item);
@@ -53,6 +57,46 @@ public class Inventory : MonoBehaviour
     }
 
     public void NotifySaveRestored() => OnInventoryChanged?.Invoke();
+
+    // ---------- 가방 강화 (PC '가방 강화' 화면) ----------
+
+    // 돈을 내고 가방 칸을 늘림. 돈이 모자라거나 이미 최대면 false
+    public bool TryExpand(PlayerWallet wallet)
+    {
+        int next = BagUpgradeRules.SlotsAfterExpand(maxSlots);
+        if (next <= maxSlots || wallet == null || !wallet.TrySpend(BagUpgradeRules.ExpandCost)) return false;
+        maxSlots = next;
+        OnInventoryChanged?.Invoke();
+        return true;
+    }
+
+    public int GetSlotLevel(int slot, BagSlotEffect effect)
+    {
+        return slot >= 0 && slot < BagUpgradeRules.MaxSlots ? slotUpgrades[slot, (int)effect] : 0;
+    }
+
+    // 돈을 내고 열린 칸 하나의 효과를 한 단계 올림
+    public bool TryUpgradeSlot(int slot, BagSlotEffect effect, PlayerWallet wallet)
+    {
+        if (slot < 0 || slot >= Mathf.Min(maxSlots, BagUpgradeRules.MaxSlots)) return false;
+        if (slotUpgrades[slot, (int)effect] >= BagUpgradeRules.MaxLevel) return false;
+        if (wallet == null || !wallet.TrySpend(BagUpgradeRules.UpgradeCost)) return false;
+        slotUpgrades[slot, (int)effect]++;
+        OnInventoryChanged?.Invoke();
+        return true;
+    }
+
+    // 불러오기 전용 (RestoreSaveState 다음에 호출)
+    public void RestoreSlotLevel(int slot, BagSlotEffect effect, int level) => slotUpgrades[slot, (int)effect] = level;
+
+    // 이 칸의 물품이 해당 피해에서 덜 깎이는 비율(%)
+    int SlotReductionPercent(int slot, DamageCause cause)
+    {
+        int percent = 0;
+        for (int i = 0; i < BagUpgradeRules.EffectCount; i++)
+            if (BagUpgradeRules.Applies((BagSlotEffect)i, cause)) percent += GetSlotLevel(slot, (BagSlotEffect)i) * BagUpgradeRules.PercentPerLevel;
+        return Mathf.Min(100, percent);
+    }
 
     public int GetQuality(int index)
     {
@@ -128,13 +172,13 @@ public class Inventory : MonoBehaviour
         return lost;
     }
 
-    // 가방 안 모든 물품의 품질을 깎음. lossFor는 아이템마다 깎을 %를 정해 줌 (가방 완화 배율이 곱해짐)
-    public void ReduceQuality(Func<ItemData, int> lossFor)
+    // 가방 안 모든 물품의 품질을 깎음. lossFor는 아이템마다 깎을 %를 정해 줌 (가방 완화 배율과 칸 강화가 적용됨)
+    public void ReduceQuality(Func<ItemData, int> lossFor, DamageCause cause = DamageCause.Generic)
     {
         bool changed = false;
         for (int i = 0; i < items.Count; i++)
         {
-            int loss = Mathf.RoundToInt(lossFor(items[i]) * qualityLossMultiplier);
+            int loss = Mathf.RoundToInt(lossFor(items[i]) * qualityLossMultiplier * (100 - SlotReductionPercent(i, cause)) / 100f);
             if (loss <= 0) continue;
 
             int before = qualities[i];

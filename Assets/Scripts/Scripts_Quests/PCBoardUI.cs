@@ -8,7 +8,8 @@ using UnityEngine.UI;
 
 // 사무실 PC 화면입니다. 홈 화면에서 '의뢰 접수 / 장비 강화 / 가방 강화'를 고르고,
 // 의뢰 접수에서는 접수 가능한 퀘스트 목록과 상세 정보를 보고 접수합니다.
-// 장비/가방 강화는 메인 퀘스트 2를 끝낼 때까지 잠겨 있고, 해금되어도 아직은 '준비 중' 화면만 보여줍니다.
+// 장비/가방 강화는 메인 퀘스트 2를 끝낼 때까지 잠겨 있습니다.
+// 장비 강화는 마법 부여 화면(ScrollEnchantUI)만 있고, 가방 강화는 아직 '준비 중' 화면만 보여줍니다.
 // 열려 있는 동안에는 게임 시간이 멈추고 플레이어 조작이 막힙니다 (GamePause).
 public class PCBoardUI : MonoBehaviour
 {
@@ -24,6 +25,14 @@ public class PCBoardUI : MonoBehaviour
     public Button bagIconButton;
     public GameObject equipLockMark;
     public GameObject bagLockMark;
+
+    [Header("잠금이 풀렸을 때의 그림 (프리팹에는 잠긴 흑백 그림이 들어 있음)")]
+    public Sprite unlockedFrameSprite;
+    public Sprite equipUnlockedIcon;
+    public Sprite bagUnlockedIcon;
+    private readonly Image[] tabIcons = new Image[3];
+    private readonly Sprite[] lockedFrames = new Sprite[3];
+    private readonly Sprite[] lockedIcons = new Sprite[3];
 
     [Header("연결 - 탭 화면")]
     public GameObject tabView;
@@ -81,6 +90,8 @@ public class PCBoardUI : MonoBehaviour
     private GameObject redesignEquipFrame;
     private GameObject redesignBagFrame;
     private Image redesignHomeBackground;
+    private bool hasBagScreen;     // 가방 강화 화면(BagUpgradeUI)이 만들어져 있는지
+    private bool hasEnchantScreen; // 장비 강화 화면(ScrollEnchantUI)이 만들어져 있는지
     private Transform redesignTabRoot;
     private Transform redesignCloseRoot;
 
@@ -142,6 +153,8 @@ public class PCBoardUI : MonoBehaviour
         redesignRequestFrame = requestFrame.gameObject;
         redesignEquipFrame = equipFrame.gameObject;
         redesignBagFrame = bagFrame.gameObject;
+        hasBagScreen = bagFrame.GetComponent<BagUpgradeUI>() != null;
+        hasEnchantScreen = equipFrame.GetComponent<ScrollEnchantUI>() != null;
         redesignHomeBackground = homeFrame.Find("Img") != null
             ? homeFrame.Find("Img").GetComponent<Image>()
             : null;
@@ -174,6 +187,14 @@ public class PCBoardUI : MonoBehaviour
                 FindImage(tabRoot, "Equip"),
                 FindImage(tabRoot, "Bag")
             };
+            for (int i = 1; i < tabHighlights.Length; i++)
+            {
+                if (tabHighlights[i] == null) continue;
+                Transform icon = tabHighlights[i].transform.Find("Image");
+                tabIcons[i] = icon != null ? icon.GetComponent<Image>() : null;
+                lockedFrames[i] = tabHighlights[i].sprite;
+                if (tabIcons[i] != null) lockedIcons[i] = tabIcons[i].sprite;
+            }
         }
 
         requestContent = requestCopy.gameObject;
@@ -342,6 +363,17 @@ public class PCBoardUI : MonoBehaviour
         if (IsOpen) ShowDetail(selected);
     }
 
+    // 열린 PC 화면에서 장비 강화 탭으로 바로 이동 (F7 테스트 창에서 사용)
+    public void ShowEquipTab()
+    {
+        if (IsOpen) ShowTab(1);
+    }
+
+    public void ShowBagTab()
+    {
+        if (IsOpen) ShowTab(2);
+    }
+
     public void Close()
     {
         if (!IsOpen) return;
@@ -394,6 +426,7 @@ public class PCBoardUI : MonoBehaviour
 
     private static readonly Color TabLocked = new Color(0.66f, 0.66f, 0.66f);
 
+    // 잠긴 탭은 흑백, 풀린 탭은 컬러 그림으로 보여줌
     void RefreshTabLockLabels()
     {
         if (tabHighlights == null) return;
@@ -401,8 +434,19 @@ public class PCBoardUI : MonoBehaviour
         {
             Image tabImage = tabHighlights[i];
             if (tabImage == null) continue;
-            if (IsTabLocked(i)) tabImage.color = TabLocked;
+
+            bool locked = IsTabLocked(i);
+            if (locked) tabImage.color = TabLocked;
+            else if (tabImage.color == TabLocked) tabImage.color = Color.white;
+
+            SetSprite(tabImage, locked ? lockedFrames[i] : unlockedFrameSprite);
+            SetSprite(tabIcons[i], locked ? lockedIcons[i] : i == 1 ? equipUnlockedIcon : bagUnlockedIcon);
         }
+    }
+
+    static void SetSprite(Image image, Sprite sprite)
+    {
+        if (image != null && sprite != null) image.sprite = sprite;
     }
 
     void ShowTab(int tab)
@@ -442,14 +486,14 @@ public class PCBoardUI : MonoBehaviour
         if (requestContent != null) requestContent.SetActive(tab == 0);
         if (equipContent != null) equipContent.SetActive(tab == 1);
         if (bagContent != null) bagContent.SetActive(tab == 2);
-        if (equipContentText != null) equipContentText.text = "장비 강화는 준비 중입니다.";
-        if (bagContentText != null) bagContentText.text = "가방 강화는 준비 중입니다.";
+        if (equipContentText != null) equipContentText.text = hasEnchantScreen ? "" : "장비 강화는 준비 중입니다.";
+        if (bagContentText != null) bagContentText.text = hasBagScreen ? "" : "가방 강화는 준비 중입니다.";
 
         if (tabHighlights != null)
         {
             for (int i = 0; i < tabHighlights.Length; i++)
             {
-                if (tabHighlights[i] != null) tabHighlights[i].color = i == tab ? TabSelected : TabIdle;
+                if (tabHighlights[i] != null) tabHighlights[i].color = useRedesignFrames ? Color.white : i == tab ? TabSelected : TabIdle; // 새 화면은 탭이 홈에만 보여서 원본 색 그대로 둠
             }
         }
         RefreshLocks();
