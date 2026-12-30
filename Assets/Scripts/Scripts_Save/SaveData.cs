@@ -33,6 +33,13 @@ public class SaveData
     // PlayerEquipment
     public List<SavedEquipment> equipped = new List<SavedEquipment>();
 
+    // PlayerScrolls (가진 스크롤, 이미 연 보물상자). 이전 버전 저장 파일에는 없어서 빈 목록으로 읽힘
+    public List<SavedScroll> scrolls = new List<SavedScroll>();
+    public List<string> openedChestIds = new List<string>();
+
+    // PlayerEquipment (장비에 붙인 스크롤)
+    public List<SavedAttachedScroll> attachedScrolls = new List<SavedAttachedScroll>();
+
     // QuestManager
     // 진행 목록 순서를 유지해야 마지막 의뢰가 추적 대상으로 복원됨.
     public List<string> activeQuestIds = new List<string>();
@@ -70,6 +77,23 @@ public class SavedEquipment
     public EquipSlotType slotType;
     public UpgradeGrade grade;
     public string magicEffect;
+}
+
+// 가진 마법 스크롤 한 종류
+[Serializable]
+public class SavedScroll
+{
+    public string scrollId; // MagicScrollData.scrollId
+    public int count;
+}
+
+// 장비에 붙인 마법 스크롤 하나
+[Serializable]
+public class SavedAttachedScroll
+{
+    public EquipSlotType slotType;
+    public int index; // 마법 슬롯 번호 (0부터)
+    public string scrollId;
 }
 
 // 의뢰별 납품 물품의 평균 품질

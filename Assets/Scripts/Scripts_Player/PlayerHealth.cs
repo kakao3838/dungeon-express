@@ -42,6 +42,8 @@ public class PlayerHealth : MonoBehaviour, IDamageable
     public static bool InfiniteHp => false;
 #endif
 
+    private const int FireResistReduction = 1; // 화염저항 스크롤이 줄여 주는 하트 수 (임시 수치)
+
     // UI(하트 아이콘)가 이 이벤트를 구독해서 currentHearts, maxHearts를 받아 갱신하면 됨
     public event Action<int, int> OnHealthChanged;
     public event Action OnDamaged;
@@ -162,6 +164,14 @@ public class PlayerHealth : MonoBehaviour, IDamageable
     public void TakeDamage(int amount, DamageCause cause)
     {
         if (isDead || isInvincible || CurrentHearts <= 0) return;
+
+        // 화염저항 스크롤: 불 피해를 줄임. 0이 되면 아예 맞지 않은 것으로 봄
+        if (cause == DamageCause.Fire)
+        {
+            var equipment = GetComponent<PlayerEquipment>();
+            if (equipment != null && equipment.HasScrollEffect(MagicScrollData.EffectFireResist)) amount -= FireResistReduction;
+            if (amount <= 0) return;
+        }
 
         if (InfiniteHp)
         {

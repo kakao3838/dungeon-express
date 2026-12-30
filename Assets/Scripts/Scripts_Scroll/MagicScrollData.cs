@@ -2,16 +2,36 @@ using UnityEngine;
 
 public enum ScrollTarget { Weapon, Head, Body, Shoes, Bag }
 
-// ¸¶¹ı ½ºÅ©·Ñ ÇÑ Á¾·ùÀÇ µ¥ÀÌÅÍ
+// ë§ˆë²• ìŠ¤í¬ë¡¤ í•œ ì¢…ë¥˜ì˜ ë°ì´í„°
 [CreateAssetMenu(menuName = "Dungeon Express/Magic Scroll Data")]
 public class MagicScrollData : ScriptableObject
 {
-    [Tooltip("°íÀ¯ ID (ÀúÀå/ºÒ·¯¿À±â¿ë). ÇÑ ¹ø Á¤ÇÏ¸é ¹Ù²ÙÁö ¸¶¼¼¿ä. ¿¹: scroll_fire_resist")]
+    [Tooltip("ê³ ìœ  ID (ì €ì¥/ë¶ˆëŸ¬ì˜¤ê¸°ìš©). í•œ ë²ˆ ì •í•˜ë©´ ë°”ê¾¸ì§€ ë§ˆì„¸ìš”. ì˜ˆ: scroll_fire_resist")]
     public string scrollId;
-    public string scrollName;    // ¿¹: È­¿°ÀúÇ× ¸¶¹ı ½ºÅ©·Ñ
-    public ScrollTarget target;  // ¾î´À Àåºñ(¶Ç´Â °¡¹æ)¸¦ °­È­ÇÏ´Â ½ºÅ©·ÑÀÎÁö
-    public Sprite icon;          // ¾ø¾îµµ µÊ (³ªÁß¿¡ Ã¤¿ò)
+    public string scrollName;    // ì˜ˆ: í™”ì—¼ì €í•­ ë§ˆë²• ìŠ¤í¬ë¡¤
+    public ScrollTarget target;  // ì–´ëŠ ì¥ë¹„(ë˜ëŠ” ê°€ë°©)ë¥¼ ê°•í™”í•˜ëŠ” ìŠ¤í¬ë¡¤ì¸ì§€
+    public Sprite icon;          // ì—†ì–´ë„ ë¨ (ë‚˜ì¤‘ì— ì±„ì›€)
     [TextArea] public string description;
-    [Tooltip("³ªÁß¿¡ È¿°ú¸¦ ¿¬°áÇÒ ¶§ ¾²´Â ½Äº°ÀÚ. ¿¹: fire_resist")]
+    [Tooltip("ë‚˜ì¤‘ì— íš¨ê³¼ë¥¼ ì—°ê²°í•  ë•Œ ì“°ëŠ” ì‹ë³„ì. ì˜ˆ: fire_resist")]
     public string effectId;
+
+    // íš¨ê³¼ ì‹ë³„ì (effectIdì— ì ëŠ” ê°’)
+    public const string EffectFireResist = "fire_resist";
+
+    // "í™”ì—¼ì €í•­ ë§ˆë²• ìŠ¤í¬ë¡¤" â†’ "í™”ì—¼ì €í•­". ì¥ë¹„ì˜ 'ë§ˆë²• íš¨ê³¼' ì¹¸ì— ì§§ê²Œ ë³´ì—¬ì¤„ ì´ë¦„
+    public string EffectLabel => string.IsNullOrEmpty(scrollName)
+        ? "" : scrollName.Replace("ë§ˆë²• ìŠ¤í¬ë¡¤", "").Replace("ìŠ¤í¬ë¡¤", "").Trim();
+
+    // ì´ ìŠ¤í¬ë¡¤ì„ ë¶™ì¼ ìˆ˜ ìˆëŠ” ì¥ë¹„ ë¶€ìœ„ì¸ì§€ (ê°€ë°© ìŠ¤í¬ë¡¤ì€ ì–´ëŠ ì¥ë¹„ì—ë„ ëª» ë¶™ì„)
+    public bool FitsSlot(EquipSlotType slot)
+    {
+        switch (target)
+        {
+            case ScrollTarget.Weapon: return slot == EquipSlotType.Weapon;
+            case ScrollTarget.Head: return slot == EquipSlotType.Head;
+            case ScrollTarget.Body: return slot == EquipSlotType.Body;
+            case ScrollTarget.Shoes: return slot == EquipSlotType.Shoes;
+            default: return false;
+        }
+    }
 }

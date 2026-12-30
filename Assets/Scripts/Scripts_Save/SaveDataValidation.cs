@@ -30,6 +30,7 @@ public static class SaveDataValidation
             throw new NotSupportedException("Equipment saving/loading is not implemented yet.");
         ValidateItems(data.items);
         ValidateItems(data.lostItems);
+        ValidateScrolls(data);
         var active = UniqueIds(data.activeQuestIds);
         var completed = UniqueIds(data.completedQuestIds);
         var pinned = data.pinnedQuestIds != null
@@ -56,6 +57,27 @@ public static class SaveDataValidation
         foreach (var item in items)
             if (item == null || string.IsNullOrWhiteSpace(item.itemId) ||
                 item.quality < 0 || item.quality > Inventory.FullQuality) Fail("Invalid inventory item.");
+    }
+
+    private static void ValidateScrolls(SaveData data)
+    {
+        if (data.scrolls != null)
+        {
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var entry in data.scrolls)
+                if (entry == null || string.IsNullOrWhiteSpace(entry.scrollId) || entry.count < 1 || !ids.Add(entry.scrollId))
+                    Fail("Invalid magic scroll.");
+        }
+        if (data.openedChestIds != null) UniqueIds(data.openedChestIds);
+        if (data.attachedScrolls != null)
+        {
+            var used = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var entry in data.attachedScrolls)
+                if (entry == null || string.IsNullOrWhiteSpace(entry.scrollId) ||
+                    !Enum.IsDefined(typeof(EquipSlotType), entry.slotType) ||
+                    entry.index < 0 || entry.index >= PlayerEquipment.ScrollSlotsPerEquipment ||
+                    !used.Add(entry.slotType + "/" + entry.index)) Fail("Invalid attached scroll.");
+        }
     }
 
     private static HashSet<string> UniqueIds(List<string> ids)

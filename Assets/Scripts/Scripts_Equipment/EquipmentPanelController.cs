@@ -83,7 +83,10 @@ public class EquipmentPanelController : MonoBehaviour
         iconImage.sprite = item.icon;
         gradeText.text = EquipmentData.GetGradeLabel(item.grade);
         attackPowerText.text = "공격력 " + item.attackPower;
-        magicEffectText.text = string.IsNullOrEmpty(item.magicEffect) ? "없음" : item.magicEffect;
+        // PC에서 붙인 마법 스크롤이 있으면 그 효과를 보여줌
+        string scrollEffect = playerEquipment != null ? playerEquipment.GetScrollEffectText(item.slotType) : "";
+        if (scrollEffect.Length > 0) magicEffectText.text = scrollEffect;
+        else magicEffectText.text = string.IsNullOrEmpty(item.magicEffect) ? "없음" : item.magicEffect;
         descriptionText.text = string.IsNullOrEmpty(item.description) ? "설명이 없습니다." : item.description;
     }
 }

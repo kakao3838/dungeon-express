@@ -9,6 +9,8 @@ public static class SaveDataRestorer
         public List<LostItem> Bag, Lost;
         public List<QuestData> Active, Completed;
         public Dictionary<string, int[]> Qualities;
+        public Dictionary<MagicScrollData, int> Scrolls;
+        public List<KeyValuePair<SavedAttachedScroll, MagicScrollData>> Attached;
     }
 
     // Title-screen preflight: reject unavailable IDs before leaving the menu.
@@ -30,6 +32,14 @@ public static class SaveDataRestorer
 
         inventory.RestoreSaveState(data.maxSlots, data.qualityLossMultiplier, state.Bag, state.Lost);
         wallet.RestoreSaveState(data.gold);
+        PlayerScrolls scrolls = inventory.GetComponent<PlayerScrolls>();
+        PlayerEquipment equipment = inventory.GetComponent<PlayerEquipment>();
+        if (scrolls != null) scrolls.RestoreSaveState(state.Scrolls, data.openedChestIds ?? new List<string>());
+        if (equipment != null)
+        {
+            equipment.ClearScrollsForRestore();
+            foreach (var entry in state.Attached) equipment.RestoreScroll(entry.Key.slotType, entry.Key.index, entry.Value);
+        }
         quests.RestoreSaveState(state.Active, state.Completed, data.flags, state.Qualities, data.pinnedQuestIds);
         tutorial.RestoreSaveState(data.tutorialCompleted, data.dungeonGuideShown);
         SaveCheckpointState.Restore(data.checkpointSceneName, data.checkpointId);
@@ -38,6 +48,8 @@ public static class SaveDataRestorer
         // Publish after all state is restored. These are refresh events, not quest rewards.
         Notify(inventory.NotifySaveRestored);
         Notify(wallet.NotifySaveRestored);
+        if (scrolls != null) Notify(scrolls.NotifySaveRestored);
+        if (equipment != null) Notify(equipment.NotifySaveRestored);
         Notify(quests.NotifySaveRestored);
     }
 
@@ -63,7 +75,31 @@ public static class SaveDataRestorer
             qualityRecords.Add(entry.questId, entry.qualities);
         }
 
-        return new ResolvedState { Bag = bag, Lost = lost, Active = active, Completed = completed, Qualities = qualityRecords };
+        var state = new ResolvedState { Bag = bag, Lost = lost, Active = active, Completed = completed, Qualities = qualityRecords };
+        ResolveScrolls(data, state);
+        return state;
+    }
+
+    // Saves made before scrolls existed have empty (or missing) lists here.
+    private static void ResolveScrolls(SaveData data, ResolvedState state)
+    {
+        state.Scrolls = new Dictionary<MagicScrollData, int>();
+        state.Attached = new List<KeyValuePair<SavedAttachedScroll, MagicScrollData>>();
+        ScrollCatalog catalog = ScrollCatalog.Load();
+        if (catalog == null) throw new InvalidOperationException("Resources/ScrollCatalog is missing.");
+
+        if (data.scrolls != null)
+            foreach (var entry in data.scrolls) state.Scrolls.Add(RequireScroll(catalog, entry.scrollId), entry.count);
+        if (data.attachedScrolls != null)
+            foreach (var entry in data.attachedScrolls)
+                state.Attached.Add(new KeyValuePair<SavedAttachedScroll, MagicScrollData>(entry, RequireScroll(catalog, entry.scrollId)));
+    }
+
+    private static MagicScrollData RequireScroll(ScrollCatalog catalog, string id)
+    {
+        MagicScrollData scroll = catalog.FindById(id);
+        if (scroll == null) throw new InvalidDataException("Unknown scroll ID: " + id);
+        return scroll;
     }
 
     private static void Notify(Action refresh)

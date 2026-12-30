@@ -16,5 +16,6 @@ MonoBehaviour:
   scrollName: "\uD654\uC5FC\uC800\uD56D \uB9C8\uBC95 \uC2A4\uD06C\uB864"
   target: 1
   icon: {fileID: 0}
-  description: "\uB098\uC911\uC5D0 \uC368\uC57C\uD558\uB294\uAC83"
+  description: "\uBD88\uC5D0 \uB9DE\uC744 \uB54C \uC783\uB294 \uD558\uD2B8\uAC00
+    1\uAC1C \uC904\uC5B4\uB4ED\uB2C8\uB2E4."
   effectId: fire_resist

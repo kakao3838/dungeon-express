@@ -8,7 +8,8 @@ using UnityEngine.UI;
 
 // 사무실 PC 화면입니다. 홈 화면에서 '의뢰 접수 / 장비 강화 / 가방 강화'를 고르고,
 // 의뢰 접수에서는 접수 가능한 퀘스트 목록과 상세 정보를 보고 접수합니다.
-// 장비/가방 강화는 메인 퀘스트 2를 끝낼 때까지 잠겨 있고, 해금되어도 아직은 '준비 중' 화면만 보여줍니다.
+// 장비/가방 강화는 메인 퀘스트 2를 끝낼 때까지 잠겨 있습니다.
+// 장비 강화는 마법 부여 화면(ScrollEnchantUI)만 있고, 가방 강화는 아직 '준비 중' 화면만 보여줍니다.
 // 열려 있는 동안에는 게임 시간이 멈추고 플레이어 조작이 막힙니다 (GamePause).
 public class PCBoardUI : MonoBehaviour
 {
@@ -81,6 +82,7 @@ public class PCBoardUI : MonoBehaviour
     private GameObject redesignEquipFrame;
     private GameObject redesignBagFrame;
     private Image redesignHomeBackground;
+    private bool hasEnchantScreen; // 장비 강화 화면(ScrollEnchantUI)이 만들어져 있는지
     private Transform redesignTabRoot;
     private Transform redesignCloseRoot;
 
@@ -142,6 +144,7 @@ public class PCBoardUI : MonoBehaviour
         redesignRequestFrame = requestFrame.gameObject;
         redesignEquipFrame = equipFrame.gameObject;
         redesignBagFrame = bagFrame.gameObject;
+        hasEnchantScreen = equipFrame.GetComponent<ScrollEnchantUI>() != null;
         redesignHomeBackground = homeFrame.Find("Img") != null
             ? homeFrame.Find("Img").GetComponent<Image>()
             : null;
@@ -342,6 +345,12 @@ public class PCBoardUI : MonoBehaviour
         if (IsOpen) ShowDetail(selected);
     }
 
+    // 열린 PC 화면에서 장비 강화 탭으로 바로 이동 (F7 테스트 창에서 사용)
+    public void ShowEquipTab()
+    {
+        if (IsOpen) ShowTab(1);
+    }
+
     public void Close()
     {
         if (!IsOpen) return;
@@ -442,7 +451,7 @@ public class PCBoardUI : MonoBehaviour
         if (requestContent != null) requestContent.SetActive(tab == 0);
         if (equipContent != null) equipContent.SetActive(tab == 1);
         if (bagContent != null) bagContent.SetActive(tab == 2);
-        if (equipContentText != null) equipContentText.text = "장비 강화는 준비 중입니다.";
+        if (equipContentText != null) equipContentText.text = hasEnchantScreen ? "" : "장비 강화는 준비 중입니다.";
         if (bagContentText != null) bagContentText.text = "가방 강화는 준비 중입니다.";
 
         if (tabHighlights != null)
