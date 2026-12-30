@@ -14,3 +14,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ScrollCatalog
   allScrolls:
   - {fileID: 11400000, guid: 69567d5fb6baeed498b3259455fa4ef2, type: 2}
+  - {fileID: 11400000, guid: 90d8042ea6a3e0d4ca96555e5693c432, type: 2}
+  - {fileID: 11400000, guid: 3b672e036bcaa41449f38e9070865a52, type: 2}
+  - {fileID: 11400000, guid: bfe02064dd4a8274db479f153c5d09d0, type: 2}
+  - {fileID: 11400000, guid: c9386bd47f90fac47954ff106189e669, type: 2}
+  - {fileID: 11400000, guid: f775aa5e52f8c8d4fa0aeec614f5581b, type: 2}
+  - {fileID: 11400000, guid: ea239dea4d745674ab3a857f15cc33f9, type: 2}
+  - {fileID: 11400000, guid: 029ca1f0229d10f4294c9fd7296974e9, type: 2}
+  - {fileID: 11400000, guid: aab49385fc3d2bc4c993847f76cfe5a3, type: 2}
+  - {fileID: 11400000, guid: c5f8e12aa6633104ca8d857f9f072b9a, type: 2}
+  - {fileID: 11400000, guid: 6db8d6f4139dc8b4faad46974d5ce83d, type: 2}
+  - {fileID: 11400000, guid: 0c033e14a63373640a34d695b3b303ac, type: 2}
+  - {fileID: 11400000, guid: d78395b94efdd9e428baff96ab2f9edd, type: 2}
+  - {fileID: 11400000, guid: cd37054beecbf09478384c4c2b540b63, type: 2}
+  - {fileID: 11400000, guid: d0cc92abb1b40e34e9ccbf55c3c54889, type: 2}
+  - {fileID: 11400000, guid: 8f6a61907199e6b478ab1b4be857592f, type: 2}
+  - {fileID: 11400000, guid: 273aa988348a60f40b75d9bc3520aeb1, type: 2}
+  - {fileID: 11400000, guid: f73401f2ef6863d49b6db97bede47cb7, type: 2}
