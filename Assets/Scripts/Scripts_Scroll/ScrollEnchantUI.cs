@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // 사무실 PC의 '장비 강화 - 마법 부여' 화면. (PCBoardCanvas의 MonitorFrameEquip에 부착)
-// 장비를 고르고 → 빈 마법 슬롯의 +를 누르고 → 목록에서 스크롤을 고르고 → '마법 부여'를 누르면 스크롤 1개를 써서 붙음
+// 장비를 고르면 붙일 수 있는 보유 스크롤이 목록에 뜸 → 스크롤을 고르고 → 빈 마법 슬롯의 +를 누르고 → '마법 부여'를 누르면 스크롤 1개를 써서 붙음
 public class ScrollEnchantUI : MonoBehaviour
 {
     [Serializable]
@@ -42,7 +42,7 @@ public class ScrollEnchantUI : MonoBehaviour
     public MagicSlot[] magicSlots;
 
     [Header("스크롤 목록")]
-    public GameObject listPlaceholder;   // +를 누르기 전에 보이는 빈 칸들
+    public GameObject listPlaceholder;   // 스크롤이 3개보다 적을 때 뒤에 보이는 빈 칸들
     public TMP_Text listHintText;
     public ScrollRect listScroll;
     public Button rowTemplate;           // 자식: Icon, Name, Description, SelectedFrame. 꺼둔 견본
@@ -51,6 +51,7 @@ public class ScrollEnchantUI : MonoBehaviour
     public Button enchantButton;
 
     private const float PreviewAlpha = 0.5f;
+    private const int VisibleRows = 3;   // 목록에 한 번에 보이는 칸 수
     private static readonly Color GearIdle = new Color(1f, 1f, 1f, 0.45f);
 
     private readonly List<GameObject> rows = new List<GameObject>();
@@ -87,7 +88,7 @@ public class ScrollEnchantUI : MonoBehaviour
 
     void Update() => RefreshArrows();
 
-    void SelectGear(EquipSlotType slot)
+    public void SelectGear(EquipSlotType slot)
     {
         gear = slot;
         openSlot = -1;
@@ -95,14 +96,12 @@ public class ScrollEnchantUI : MonoBehaviour
         Refresh(true);
     }
 
-    // 빈 슬롯의 +를 누르면 스크롤 목록을 열고, 같은 슬롯을 다시 누르면 취소
+    // 빈 슬롯의 +를 누르면 고른 스크롤이 그 슬롯에 반투명으로 들어가고, 같은 슬롯을 다시 누르면 취소
     void ToggleSlot(int index)
     {
         if (equipment == null || equipment.GetEquipped(gear) == null || equipment.GetScroll(gear, index) != null) return;
-        bool wasOpen = openSlot >= 0;
         openSlot = openSlot == index ? -1 : index;
-        if (openSlot < 0) picked = null;
-        Refresh(!wasOpen);
+        Refresh(false);
     }
 
     void Pick(MagicScrollData scroll)
@@ -148,7 +147,7 @@ public class ScrollEnchantUI : MonoBehaviour
         gearNameText.text = item != null ? item.equipName : "장비 없음";
 
         string attached = equipment != null ? equipment.GetScrollEffectText(gear) : "";
-        if (picked != null) effectText.text = attached + (attached.Length > 0 ? "  " : "") + "<color=#E53935>+ " + picked.EffectLabel + "</color>";
+        if (picked != null && openSlot >= 0) effectText.text = attached + (attached.Length > 0 ? "  " : "") + "<color=#E53935>+ " + picked.EffectLabel + "</color>";
         else effectText.text = attached.Length > 0 ? attached : "없음";
     }
 
@@ -178,19 +177,16 @@ public class ScrollEnchantUI : MonoBehaviour
         foreach (var row in rows) Destroy(row);
         rows.Clear();
 
-        bool open = openSlot >= 0;
-        listPlaceholder.SetActive(!open);
-        if (open && store != null)
+        if (store != null)
         {
-            // 고른 장비에 붙일 수 있는 스크롤만 보여줌
+            // 가진 스크롤 중 고른 장비에 붙일 수 있는 것만 보여줌
             foreach (var entry in store.All)
                 if (entry.Key.FitsSlot(gear)) AddRow(entry.Key, entry.Value);
         }
 
-        string hint = !open ? "마법 슬롯의 + 를 눌러\n스크롤을 골라 주세요."
-            : rows.Count == 0 ? "이 장비에 붙일 수 있는\n스크롤이 없습니다." : "";
-        listHintText.text = hint;
-        listHintText.gameObject.SetActive(hint.Length > 0);
+        listPlaceholder.SetActive(rows.Count < VisibleRows);
+        listHintText.text = "이 장비에 붙일 수 있는\n스크롤이 없습니다.";
+        listHintText.gameObject.SetActive(rows.Count == 0);
 
         if (resetScroll) listScroll.verticalNormalizedPosition = 1f;
     }
@@ -213,7 +209,7 @@ public class ScrollEnchantUI : MonoBehaviour
     // 위아래에 더 볼 스크롤이 있을 때만 화살표를 보여줌
     void RefreshArrows()
     {
-        bool canScroll = openSlot >= 0 && listScroll.content.rect.height > listScroll.viewport.rect.height + 1f;
+        bool canScroll = listScroll.content.rect.height > listScroll.viewport.rect.height + 1f;
         float position = listScroll.verticalNormalizedPosition;
         scrollUpButton.gameObject.SetActive(canScroll && position < 0.99f);
         scrollDownButton.gameObject.SetActive(canScroll && position > 0.01f);
@@ -224,7 +220,7 @@ public class ScrollEnchantUI : MonoBehaviour
     {
         float hidden = listScroll.content.rect.height - listScroll.viewport.rect.height;
         if (hidden <= 0f) return;
-        float row = ((RectTransform)rowTemplate.transform).rect.height;
+        float row = ((RectTransform)rowTemplate.transform).rect.height + listScroll.content.GetComponent<VerticalLayoutGroup>().spacing;
         listScroll.verticalNormalizedPosition = Mathf.Clamp01(listScroll.verticalNormalizedPosition + direction * row / hidden);
     }
 

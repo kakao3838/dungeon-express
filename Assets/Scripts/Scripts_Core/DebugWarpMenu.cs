@@ -152,6 +152,9 @@ public class DebugWarpMenu : MonoBehaviour
         QuestManager.Instance.SetFlag(QuestManager.FlagEquipmentUpgrade);
         if (!board.IsOpen) board.Open();
         board.ShowEquipTab();
+        // 화염저항은 헬멧용이라, 헬멧을 골라서 목록에 바로 보이게 함
+        var enchant = board.GetComponentInChildren<ScrollEnchantUI>();
+        if (enchant != null) enchant.SelectGear(EquipSlotType.Head);
     }
 
     // 정글 던전을 열고(이미 열려 있으면 그대로) 루카 옆으로 이동

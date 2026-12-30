@@ -9621,6 +9621,9 @@ MonoBehaviour:
   bagIconButton: {fileID: 0}
   equipLockMark: {fileID: 0}
   bagLockMark: {fileID: 0}
+  unlockedFrameSprite: {fileID: 2568003143282189704, guid: b754717809d5d23478c1d39ad630d156, type: 3}
+  equipUnlockedIcon: {fileID: 9164354012083845992, guid: 8f66be0a989258949aa913711166d70c, type: 3}
+  bagUnlockedIcon: {fileID: -2135850235325028264, guid: f64928620e58cc845ad61248f05965a6, type: 3}
   tabView: {fileID: 1541237746232995754}
   requestTabButton: {fileID: 691426867807996637}
   equipTabButton: {fileID: 3310833441260491756}

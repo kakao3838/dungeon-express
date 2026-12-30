@@ -26,6 +26,14 @@ public class PCBoardUI : MonoBehaviour
     public GameObject equipLockMark;
     public GameObject bagLockMark;
 
+    [Header("잠금이 풀렸을 때의 그림 (프리팹에는 잠긴 흑백 그림이 들어 있음)")]
+    public Sprite unlockedFrameSprite;
+    public Sprite equipUnlockedIcon;
+    public Sprite bagUnlockedIcon;
+    private readonly Image[] tabIcons = new Image[3];
+    private readonly Sprite[] lockedFrames = new Sprite[3];
+    private readonly Sprite[] lockedIcons = new Sprite[3];
+
     [Header("연결 - 탭 화면")]
     public GameObject tabView;
     public Button requestTabButton;
@@ -177,6 +185,14 @@ public class PCBoardUI : MonoBehaviour
                 FindImage(tabRoot, "Equip"),
                 FindImage(tabRoot, "Bag")
             };
+            for (int i = 1; i < tabHighlights.Length; i++)
+            {
+                if (tabHighlights[i] == null) continue;
+                Transform icon = tabHighlights[i].transform.Find("Image");
+                tabIcons[i] = icon != null ? icon.GetComponent<Image>() : null;
+                lockedFrames[i] = tabHighlights[i].sprite;
+                if (tabIcons[i] != null) lockedIcons[i] = tabIcons[i].sprite;
+            }
         }
 
         requestContent = requestCopy.gameObject;
@@ -403,6 +419,7 @@ public class PCBoardUI : MonoBehaviour
 
     private static readonly Color TabLocked = new Color(0.66f, 0.66f, 0.66f);
 
+    // 잠긴 탭은 흑백, 풀린 탭은 컬러 그림으로 보여줌
     void RefreshTabLockLabels()
     {
         if (tabHighlights == null) return;
@@ -410,8 +427,19 @@ public class PCBoardUI : MonoBehaviour
         {
             Image tabImage = tabHighlights[i];
             if (tabImage == null) continue;
-            if (IsTabLocked(i)) tabImage.color = TabLocked;
+
+            bool locked = IsTabLocked(i);
+            if (locked) tabImage.color = TabLocked;
+            else if (tabImage.color == TabLocked) tabImage.color = Color.white;
+
+            SetSprite(tabImage, locked ? lockedFrames[i] : unlockedFrameSprite);
+            SetSprite(tabIcons[i], locked ? lockedIcons[i] : i == 1 ? equipUnlockedIcon : bagUnlockedIcon);
         }
+    }
+
+    static void SetSprite(Image image, Sprite sprite)
+    {
+        if (image != null && sprite != null) image.sprite = sprite;
     }
 
     void ShowTab(int tab)
@@ -458,7 +486,7 @@ public class PCBoardUI : MonoBehaviour
         {
             for (int i = 0; i < tabHighlights.Length; i++)
             {
-                if (tabHighlights[i] != null) tabHighlights[i].color = i == tab ? TabSelected : TabIdle;
+                if (tabHighlights[i] != null) tabHighlights[i].color = useRedesignFrames ? Color.white : i == tab ? TabSelected : TabIdle; // 새 화면은 탭이 홈에만 보여서 원본 색 그대로 둠
             }
         }
         RefreshLocks();
